@@ -178,6 +178,12 @@ describe('administration', () => {
       { kpiCode: 'expenses', isHighlight: true },
       { kpiCode: 'recorded_balance', isHighlight: false },
       { kpiCode: 'records_captured', isHighlight: false },
+      // Records change request FIN-01 to FIN-04: money that actually moved.
+      { kpiCode: 'cash_received', isHighlight: false },
+      { kpiCode: 'cash_paid', isHighlight: false },
+      { kpiCode: 'receivables', isHighlight: false },
+      { kpiCode: 'payables', isHighlight: false },
+      { kpiCode: 'net_sales', isHighlight: false },
     ];
     expect(await industries.listIndustryKpis(code)).toEqual(shared);
     await industries.setIndustryKpi(code, kpiCode, true, true);

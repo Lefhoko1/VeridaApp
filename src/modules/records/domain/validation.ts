@@ -40,12 +40,51 @@ export const productFormSchema = z.object({
 
 
 export const CERTAINTY_OPTIONS = [
-  { value: 'recorded', label: 'Recorded — I have the exact figure' },
-  { value: 'estimated', label: 'Estimated — my best guess' },
-  { value: 'incomplete', label: 'Incomplete — part of the cost is missing' },
+  { value: 'recorded', label: 'Exact — I have the exact amount' },
+  { value: 'estimated', label: 'Estimated — my best guess of the amount' },
+  { value: 'incomplete', label: 'Incomplete — part of the amount is missing' },
 ];
 
 export const PRODUCT_KIND_OPTIONS = [
   { value: 'product', label: 'Product' },
   { value: 'service', label: 'Service' },
 ];
+
+// Section 7: one form for every payment. Rules on amounts against the balance are the database's.
+export const paymentFormSchema = z
+  .object({
+    mode: z.enum(['record', 'standalone']),
+    recordType: z.enum(['sale', 'expense']),
+    recordId: z.string(),
+    kind: z.enum(['payment', 'refund']),
+    refundOf: z.string(),
+    classification: z.string(),
+    occurredOn: dateField,
+    amount: numberField('Amount', { min: 0, exclusiveMin: true }),
+    method: requiredText('Payment method', 60),
+    reference: optionalText(80),
+    notes: optionalText(500),
+  })
+  .superRefine((form, context) => {
+    if (form.mode === 'record' && !form.recordId) {
+      context.addIssue({ code: 'custom', path: ['recordId'], message: `Choose the ${form.recordType} this is for.` });
+    }
+    // PAY-05: a standalone transaction must say what it is.
+    if (form.mode === 'standalone' && !form.classification) {
+      context.addIssue({ code: 'custom', path: ['classification'], message: 'Say what this money is, such as a loan or the owner putting money in.' });
+    }
+  });
+
+// Money paid or received when a sale or expense is recorded (SAL-04, PAY-10): none, all, or part.
+export const SETTLEMENT_OPTIONS = {
+  sale: [
+    { value: 'none', label: 'Not paid yet' },
+    { value: 'full', label: 'Paid in full now' },
+    { value: 'part', label: 'Part paid now' },
+  ],
+  expense: [
+    { value: 'none', label: 'Not paid yet' },
+    { value: 'full', label: 'Paid in full now' },
+    { value: 'part', label: 'Part paid now' },
+  ],
+};

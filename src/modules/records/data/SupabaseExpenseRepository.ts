@@ -7,7 +7,7 @@ import type { Expense, ExpenseInput, RecordFilter } from '../domain/models';
 import type { ExpenseRepository } from '../domain/repositories';
 import { escapeForSearch, LIST_LIMIT } from './query';
 
-const COLUMNS = 'id, occurred_on, category, description, amount, quantity, unit, certainty, notes, status, void_reason, receipt_paths';
+const COLUMNS = 'id, occurred_on, category, description, amount, quantity, unit, certainty, notes, status, void_reason, receipt_paths, supplier_id, currency, created_at';
 
 const rowSchema = z
   .object({
@@ -23,6 +23,9 @@ const rowSchema = z
     status: z.enum(['recorded', 'voided']),
     void_reason: z.string().nullable(),
     receipt_paths: z.array(z.string()).default([]),
+    supplier_id: z.string().nullable(),
+    currency: z.string(),
+    created_at: z.string(),
   })
   .transform(
     (row): Expense => ({
@@ -38,6 +41,9 @@ const rowSchema = z
       status: row.status,
       voidReason: row.void_reason,
       receiptPaths: row.receipt_paths,
+      supplierId: row.supplier_id,
+      currency: row.currency,
+      createdAt: row.created_at,
     }),
   );
 
@@ -52,7 +58,10 @@ const toRow = (input: ExpenseInput) => ({
   notes: input.notes,
   // Only sent when the form manages a file, so imports and older callers leave it alone.
   ...(input.receiptPaths !== undefined ? { receipt_paths: input.receiptPaths } : {}),
+  ...(input.supplierId !== undefined ? { supplier_id: input.supplierId } : {}),
 });
+
+const idSchema = z.object({ id: z.string() });
 
 export class SupabaseExpenseRepository implements ExpenseRepository {
   constructor(private readonly client: SupabaseClient) {}
@@ -80,8 +89,17 @@ export class SupabaseExpenseRepository implements ExpenseRepository {
     return parseRow(rowSchema, await this.db.from('expenses').select(COLUMNS).eq('id', id).single());
   }
 
-  async create(businessId: string, input: ExpenseInput): Promise<void> {
-    assertSuccess(await this.db.from('expenses').insert({ business_id: businessId, ...toRow(input) }));
+  async create(businessId: string, input: ExpenseInput): Promise<string> {
+    const response = await this.db
+      .from('expenses')
+      .insert({ business_id: businessId, ...toRow(input), ...(input.clientId ? { client_id: input.clientId } : {}) })
+      .select('id')
+      .single();
+    // Section 11: the same form sent twice finds the expense already made.
+    if (input.clientId && response.error?.code === '23505') {
+      return parseRow(idSchema, await this.db.from('expenses').select('id').eq('client_id', input.clientId).single()).id;
+    }
+    return parseRow(idSchema, response).id;
   }
 
   async createMany(businessId: string, inputs: ExpenseInput[]): Promise<void> {

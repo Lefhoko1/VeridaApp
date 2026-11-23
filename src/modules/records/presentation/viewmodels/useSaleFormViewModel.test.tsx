@@ -38,6 +38,9 @@ const SALE: Sale = {
   status: 'recorded',
   voidReason: null,
   receiptPaths: [],
+  customerId: null,
+  currency: 'BWP',
+  createdAt: '2026-10-01T08:00:00Z',
 };
 
 function fakeDependencies(): RecordsDependencies {
@@ -45,7 +48,7 @@ function fakeDependencies(): RecordsDependencies {
     sales: {
       list: jest.fn(async () => []),
       get: jest.fn(async () => SALE),
-      create: jest.fn(async () => undefined),
+      create: jest.fn(async () => 'sale-9'),
       createMany: jest.fn(async () => undefined),
       update: jest.fn(async () => undefined),
       void: jest.fn(async () => undefined),
@@ -68,6 +71,24 @@ function fakeDependencies(): RecordsDependencies {
       add: jest.fn(),
     },
     files: { upload: jest.fn(), linkFor: jest.fn(), linksFor: jest.fn(async () => ({})), remove: jest.fn() },
+    payments: {
+      list: jest.fn(async () => []),
+      listFor: jest.fn(async () => []),
+      get: jest.fn(),
+      create: jest.fn(async () => 'payment-1'),
+      void: jest.fn(),
+      saleBalance: jest.fn(),
+      expenseBalance: jest.fn(),
+      saleBalances: jest.fn(async () => new Map()),
+      expenseBalances: jest.fn(async () => new Map()),
+      methods: jest.fn(async () => ['Cash', 'Mobile money']),
+      customMethods: jest.fn(async () => []),
+      addMethod: jest.fn(),
+      removeMethod: jest.fn(),
+    },
+    customers: { list: jest.fn(async () => [{ id: 'c1', name: 'Mma Kgosi', phone: null, isActive: true }]), findOrCreate: jest.fn(async () => 'c1') },
+    suppliers: { list: jest.fn(async () => []), findOrCreate: jest.fn(async () => 's1') },
+    activityFeed: jest.fn(async () => []),
     receipts: {
       read: jest.fn(async () => ({ occurredOn: '2026-11-02', total: 90, description: 'Egg tray', vendor: null, category: 'egg sales', quantity: 3, unit: null, unitPrice: null })),
     },
@@ -110,7 +131,45 @@ describe('useSaleFormViewModel', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(deps.sales.create).toHaveBeenCalledWith('biz-1', expect.objectContaining({ itemName: 'Egg tray', quantity: 2, unitPrice: 42 }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['business', 'biz-1'] });
-    expect(mockFeedback.success).toHaveBeenCalledWith('Sale recorded.');
+    expect(mockFeedback.success).toHaveBeenCalledWith('Sale recorded. It shows as not paid yet.');
+    expect(deps.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('records money received now as its own payment, after the sale, with the customer (SAL-02 to SAL-04)', async () => {
+    const { deps, onDone, wrapper } = setup();
+    const { result } = await renderHook(() => useSaleFormViewModel({ onDone }), { wrapper });
+    await waitFor(() => expect(result.current.form.values.category).toBe('Egg sales'));
+    await act(async () => {
+      result.current.form.setValue('itemName', 'Egg tray');
+      result.current.form.setValue('quantity', '2');
+      result.current.form.setValue('unitPrice', '42');
+      result.current.setCustomer('Mma Tau');
+      result.current.settlement?.setChoice('full');
+      result.current.settlement?.setMethod('Mobile money');
+    });
+    await act(async () => result.current.submit());
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(deps.customers.findOrCreate).toHaveBeenCalledWith('biz-1', 'Mma Tau');
+    expect(deps.sales.create).toHaveBeenCalledWith('biz-1', expect.objectContaining({ customerId: 'c1', clientId: expect.any(String) }));
+    expect(deps.payments.create).toHaveBeenCalledWith('biz-1', expect.objectContaining({ kind: 'payment', saleId: 'sale-9', amount: 84, method: 'Mobile money', clientId: expect.any(String) }));
+    expect(mockFeedback.success).toHaveBeenCalledWith('Sale and payment recorded.');
+  });
+
+  it('refuses a part payment larger than the sale before saving anything (SAL-05)', async () => {
+    const { deps, onDone, wrapper } = setup();
+    const { result } = await renderHook(() => useSaleFormViewModel({ onDone }), { wrapper });
+    await waitFor(() => expect(result.current.form.values.category).toBe('Egg sales'));
+    await act(async () => {
+      result.current.form.setValue('itemName', 'Egg tray');
+      result.current.form.setValue('quantity', '1');
+      result.current.form.setValue('unitPrice', '50');
+      result.current.settlement?.setChoice('part');
+      result.current.settlement?.setAmount('80');
+    });
+    await act(async () => result.current.submit());
+    expect(mockFeedback.error).toHaveBeenCalledWith('That is more than the sale total.');
+    expect(deps.sales.create).not.toHaveBeenCalled();
   });
 
   it('blocks invalid input before reaching the repository (FR-C08)', async () => {

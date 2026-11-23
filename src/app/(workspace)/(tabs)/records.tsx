@@ -1,37 +1,79 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { SegmentedButtons } from 'react-native-paper';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Chip } from 'react-native-paper';
 
 import { ActivityList } from '@/modules/operations';
-import { ExpenseList, SalesList } from '@/modules/records';
+import { AllRecordsList, ExpenseList, PaymentList, SalesList } from '@/modules/records';
 
-type RecordTab = 'sales' | 'expenses' | 'activity';
+type RecordTab = 'all' | 'sales' | 'expenses' | 'activity' | 'payments';
 
-const TABS = [
+// REC-01: All records first, and the default.
+const TABS: { value: RecordTab; label: string }[] = [
+  { value: 'all', label: 'All records' },
   { value: 'sales', label: 'Sales' },
   { value: 'expenses', label: 'Expenses' },
   { value: 'activity', label: 'Activity' },
+  { value: 'payments', label: 'Payments' },
 ];
+
+const openRecord = (type: 'sale' | 'expense' | 'activity', id: string) => {
+  if (type === 'sale') router.push({ pathname: '/sales/[id]', params: { id } });
+  else if (type === 'expense') router.push({ pathname: '/expenses/[id]', params: { id } });
+  else router.push({ pathname: '/activities/[id]', params: { id } });
+};
+
+const addRecord = (type: 'sale' | 'expense' | 'activity' | 'payment') => {
+  if (type === 'sale') router.push('/sales/new');
+  else if (type === 'expense') router.push('/expenses/new');
+  else if (type === 'activity') router.push('/activities/new');
+  else router.push('/payments/new');
+};
 
 // Records and operations are separate modules. This route is where they meet on one screen.
 export default function RecordsRoute() {
-  const [tab, setTab] = useState<RecordTab>('sales');
-  const header = <SegmentedButtons value={tab} onValueChange={(value) => setTab(value as RecordTab)} buttons={TABS} />;
-
-  if (tab === 'sales') {
-    return <SalesList header={header} onCreate={() => router.push('/sales/new')} onImport={() => router.push('/import/sales')} onOpen={(id) => router.push({ pathname: '/sales/[id]', params: { id } })} />;
-  }
-  if (tab === 'expenses') {
-    return <ExpenseList header={header} onCreate={() => router.push('/expenses/new')} onImport={() => router.push('/import/expenses')} onOpen={(id) => router.push({ pathname: '/expenses/[id]', params: { id } })} />;
-  }
-  return (
-    <ActivityList
-      header={header}
-      onCreate={() => router.push('/activities/new')}
-      onImport={() => router.push('/import/activity')}
-      onOpen={(id) => router.push({ pathname: '/activities/[id]', params: { id } })}
-      onOpenFlocks={() => router.push('/flocks')}
-      onChooseActivities={() => router.push('/activities/settings')}
-    />
+  const [tab, setTab] = useState<RecordTab>('all');
+  const header = (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
+      {TABS.map((item) => (
+        <Chip key={item.value} selected={tab === item.value} showSelectedOverlay onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === item.value }}>
+          {item.label}
+        </Chip>
+      ))}
+    </ScrollView>
   );
+
+  switch (tab) {
+    case 'sales':
+      return <SalesList header={header} onCreate={() => router.push('/sales/new')} onImport={() => router.push('/import/sales')} onOpen={(id) => openRecord('sale', id)} />;
+    case 'expenses':
+      return <ExpenseList header={header} onCreate={() => router.push('/expenses/new')} onImport={() => router.push('/import/expenses')} onOpen={(id) => openRecord('expense', id)} />;
+    case 'activity':
+      return (
+        <ActivityList
+          header={header}
+          onCreate={() => router.push('/activities/new')}
+          onImport={() => router.push('/import/activity')}
+          onOpen={(id) => openRecord('activity', id)}
+          onOpenFlocks={() => router.push('/flocks')}
+          onChooseActivities={() => router.push('/activities/settings')}
+        />
+      );
+    case 'payments':
+      return (
+        <PaymentList
+          header={header}
+          onCreate={() => router.push('/payments/new')}
+          onOpen={(id) => router.push({ pathname: '/payments/[id]', params: { id } })}
+          onManageMethods={() => router.push('/payments/methods')}
+        />
+      );
+    default:
+      return <AllRecordsList header={header} onAdd={addRecord} onOpen={openRecord} />;
+  }
 }
+
+const styles = StyleSheet.create({
+  tabs: { flexGrow: 0, flexShrink: 0 },
+  tabRow: { gap: 6, paddingVertical: 4, alignItems: 'center' },
+});

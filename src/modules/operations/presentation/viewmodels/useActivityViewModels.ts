@@ -11,7 +11,7 @@ import { rangeStart, type DateRangeKey } from '@/core/time/dateRange';
 import { useFeedback } from '@/design-system';
 import { useActiveBusiness } from '@/modules/business';
 
-import { ACTIVITY_STATUS_LABELS, type ActivityInput, type ActivityStatus, type ActivityType } from '../../domain/models';
+import { ACTIVITY_STATUS_LABELS, type ActivityInput, type ActivityStatus, type ActivityType, type CustomActivityInput } from '../../domain/models';
 import { activityFormSchema, activityRuleProblem, draftFromDetails, formatDetail, parseDetails, type DetailDraft } from '../../domain/validation';
 import { useOperationsDependencies } from '../di';
 
@@ -401,8 +401,21 @@ export function useActivitySettingsViewModel() {
     onError: (error) => feedback.error(errorMessage(error)),
   });
 
+  // ACT-01 to ACT-03: the business's own activities, defined by the owner.
+  const groupOptions = useQuery({ queryKey: ['platform', 'activity-groups'], queryFn: () => activities.listGroups(), staleTime: Infinity });
+  const [draft, setDraft] = useState<CustomActivityInput | null>(null);
+  const saveCustom = useMutation({
+    mutationFn: (input: CustomActivityInput) => activities.saveCustomActivity(business.id, input),
+    onSuccess: async (_id, input) => {
+      setDraft(null);
+      await queryClient.invalidateQueries({ queryKey: [...businessScope(business.id), 'activity-types'] });
+      feedback.success(input.id ? 'Activity updated.' : `${input.name} added. You can record it now.`);
+    },
+    onError: (error) => feedback.error(errorMessage(error)),
+  });
+
   const groups = new Map<string, { name: string; types: ActivityType[] }>();
-  for (const type of types.data ?? []) {
+  for (const type of (types.data ?? []).filter((item) => !item.isCustom)) {
     const group = groups.get(type.groupCode) ?? { name: type.groupName, types: [] };
     group.types.push(type);
     groups.set(type.groupCode, group);
@@ -417,5 +430,33 @@ export function useActivitySettingsViewModel() {
     enabledCount: (types.data ?? []).filter((type) => type.isEnabled).length,
     groups: [...groups.entries()].map(([code, group]) => ({ code, ...group })),
     setEnabled: (id: string, enabled: boolean) => toggle.mutate({ id, enabled }),
+    custom: (types.data ?? []).filter((type) => type.isCustom),
+    groupOptions: (groupOptions.data ?? []).map((group) => ({ value: group.code, label: group.name })),
+    quantityModeOptions: [
+      { value: 'required', label: 'Always record how much' },
+      { value: 'optional', label: 'How much is optional' },
+      { value: 'none', label: 'No quantity, just that it happened' },
+    ],
+    draft,
+    startNew: () => setDraft({ id: null, name: '', groupCode: groupOptions.data?.[0]?.code ?? 'service_delivery', unit: '', quantityMode: 'required', description: null, isActive: true }),
+    startEdit: (type: ActivityType) =>
+      setDraft({ id: type.id, name: type.name, groupCode: type.groupCode, unit: type.defaultUnit, quantityMode: type.quantityMode, description: type.description || null, isActive: true }),
+    setDraftField: <K extends keyof CustomActivityInput>(key: K, value: CustomActivityInput[K]) => setDraft((current) => (current ? { ...current, [key]: value } : current)),
+    cancelDraft: () => setDraft(null),
+    saving: saveCustom.isPending,
+    saveDraft() {
+      if (!draft) return;
+      if (!draft.name.trim()) {
+        feedback.error('Give the activity a name.');
+        return;
+      }
+      if (!draft.unit.trim()) {
+        feedback.error('Say what it is counted in, such as eggs, kg, deliveries or hours.');
+        return;
+      }
+      saveCustom.mutate(draft);
+    },
+    retire: (type: ActivityType) =>
+      saveCustom.mutate({ id: type.id, name: type.name, groupCode: type.groupCode, unit: type.defaultUnit, quantityMode: type.quantityMode, description: type.description || null, isActive: false }),
   };
 }

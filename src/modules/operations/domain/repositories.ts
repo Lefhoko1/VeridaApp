@@ -1,9 +1,12 @@
-import type { ActivityInput, ActivityRecord, ActivityStatus, ActivityType, Flock, FlockInput } from './models';
+import type { ActivityGroupOption, ActivityInput, ActivityRecord, ActivityStatus, ActivityType, CustomActivityInput, Flock, FlockInput } from './models';
 
 export interface ActivityRepository {
   // Every type the business's types offer, switched on or off, with its form fields.
   listTypes(businessId: string): Promise<ActivityType[]>;
   setTypeEnabled(businessId: string, activityTypeId: string, enabled: boolean): Promise<void>;
+  // ACT-01 to ACT-03: the owner's own activities, and the groups they can go in.
+  listGroups(): Promise<ActivityGroupOption[]>;
+  saveCustomActivity(businessId: string, input: CustomActivityInput): Promise<string>;
   setStatus(id: string, status: Exclude<ActivityStatus, 'voided'>): Promise<void>;
   list(businessId: string, filter: { search?: string; activityTypeId?: string; from?: string }): Promise<ActivityRecord[]>;
   get(id: string): Promise<ActivityRecord>;

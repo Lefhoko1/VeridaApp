@@ -35,7 +35,22 @@ export type ActivityType = {
   isEnabled: boolean;
   enabledByDefault: boolean;
   fields: ActivityField[];
+  // Records change request ACT-01: defined by this business rather than the standard catalogue.
+  isCustom: boolean;
 };
+
+// ACT-01 to ACT-03: an activity a business defines, with its own group and unit.
+export type CustomActivityInput = {
+  id: string | null;
+  name: string;
+  groupCode: string;
+  unit: string;
+  quantityMode: QuantityMode;
+  description: string | null;
+  isActive: boolean;
+};
+
+export type ActivityGroupOption = { code: string; name: string };
 
 // 'recorded' is a completed activity, the only status that counts in measures.
 export type ActivityStatus = 'planned' | 'in_progress' | 'recorded' | 'requires_review' | 'cancelled' | 'voided';

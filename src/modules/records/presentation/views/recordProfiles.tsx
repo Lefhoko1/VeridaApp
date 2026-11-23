@@ -1,10 +1,67 @@
-import { AttachmentGallery, AttachmentPreview, Button, ConfirmDialog, DetailPanel, ErrorView, LoadingView, Notice, Panel, ProfileHeader, Row, Screen, spacing, supporting } from '@/design-system';
+import { View } from 'react-native';
+import { Divider, List, Text } from 'react-native-paper';
+
+import { AttachmentGallery, AttachmentPreview, Button, ConfirmDialog, DetailPanel, ErrorView, LoadingView, Notice, Panel, ProfileHeader, Row, Screen, SectionHeader, StatusPill, spacing, supporting } from '@/design-system';
 import { formatDate, formatQuantity } from '@/core/format/format';
 
 import { CERTAINTY_OPTIONS, PRODUCT_KIND_OPTIONS } from '../../domain/validation';
 import { useExpenseDetailViewModel } from '../viewmodels/useExpenseViewModels';
 import { useProductDetailViewModel } from '../viewmodels/useProductViewModels';
+import { useRecordPayments } from '../viewmodels/usePaymentViewModels';
 import { useSaleDetailViewModel } from '../viewmodels/useSalesViewModels';
+
+type PaymentActions = { onRecordPayment: () => void; onRefund: () => void; onOpenPayment: (id: string) => void };
+
+// SAL-03 to SAL-05, PAY-10, PAY-11: the record's value, what has been paid against it and what
+// remains, all from its separate payment transactions.
+function RecordPaymentsPanel({ record, currency, voided, kind, onRecordPayment, onRefund, onOpenPayment }: { record: { saleId?: string; expenseId?: string }; currency: string; voided: boolean; kind: 'sale' | 'expense' } & PaymentActions) {
+  const vm = useRecordPayments(record, currency);
+  const b = vm.balance;
+  if (!b) return null;
+  return (
+    <Panel>
+      <SectionHeader
+        title="Payments"
+        description={kind === 'sale' ? 'Money actually received. An unpaid sale is not cash.' : 'Money actually paid. An unpaid expense is still owed.'}
+        action={<StatusPill label={b.statusLabel} tone={b.status === 'paid' ? 'ok' : b.status === 'partly_paid' ? 'warn' : 'neutral'} />}
+      />
+      <DetailPanel
+        rows={[
+          { label: kind === 'sale' ? 'Sale total' : 'Expense amount', value: b.original, half: true },
+          { label: kind === 'sale' ? 'Received' : 'Paid', value: b.paid, half: true },
+          { label: 'Refunded', value: b.refunded, half: true },
+          { label: 'Outstanding', value: b.outstanding, half: true },
+        ]}
+      />
+      {vm.payments.map((payment, index) => (
+        <View key={payment.id}>
+          {index > 0 ? <Divider /> : null}
+          <List.Item
+            title={payment.title}
+            description={payment.detail}
+            titleStyle={payment.voided ? { textDecorationLine: 'line-through' } : undefined}
+            right={() => (payment.voided ? <StatusPill label="Voided" tone="danger" /> : <Text>{payment.amount}</Text>)}
+            onPress={() => onOpenPayment(payment.id)}
+          />
+        </View>
+      ))}
+      {vm.canRecord && !voided ? (
+        <Row wrap>
+          {b.canPay ? (
+            <Button mode="contained" icon="cash-check" onPress={onRecordPayment}>
+              {kind === 'sale' ? 'Record money received' : 'Record a payment'}
+            </Button>
+          ) : null}
+          {b.canRefund ? (
+            <Button mode="outlined" icon="cash-refund" onPress={onRefund}>
+              {kind === 'sale' ? 'Refund the customer' : 'Record a supplier refund'}
+            </Button>
+          ) : null}
+        </Row>
+      ) : null}
+    </Panel>
+  );
+}
 
 const labelOf = (options: { value: string; label: string }[], value: string) => options.find((option) => option.value === value)?.label ?? value;
 
@@ -12,7 +69,7 @@ function VoidedNotice({ reason }: { reason: string | null }) {
   return <Notice title="This record has been voided">{`It no longer counts in your reports. Reason: ${reason ?? 'not given'}.`}</Notice>;
 }
 
-export function SaleProfileScreen({ saleId, onEdit }: { saleId: string; onEdit: () => void }) {
+export function SaleProfileScreen({ saleId, onEdit, ...payments }: { saleId: string; onEdit: () => void } & PaymentActions) {
   const vm = useSaleDetailViewModel(saleId);
   if (vm.loading) return <LoadingView />;
   if (vm.error || !vm.sale) return <ErrorView message={vm.error ?? 'This sale could not be found.'} />;
@@ -36,9 +93,11 @@ export function SaleProfileScreen({ saleId, onEdit }: { saleId: string; onEdit: 
           { label: 'Date', value: formatDate(sale.occurredOn), half: true },
           { label: 'Quantity', value: quantity, half: true },
           { label: 'Unit price', value: vm.money(sale.unitPrice), half: true },
+          { label: 'Customer', value: vm.customerName, half: true },
           { label: 'Notes', value: sale.notes },
         ]}
       />
+      <RecordPaymentsPanel record={{ saleId }} currency={sale.currency} voided={vm.isVoided} kind="sale" {...payments} />
       {vm.receipts.length > 0 ? (
         <Panel>
           <AttachmentGallery label="Receipts" files={vm.receipts} />
@@ -69,7 +128,7 @@ export function SaleProfileScreen({ saleId, onEdit }: { saleId: string; onEdit: 
   );
 }
 
-export function ExpenseProfileScreen({ expenseId, onEdit }: { expenseId: string; onEdit: () => void }) {
+export function ExpenseProfileScreen({ expenseId, onEdit, ...payments }: { expenseId: string; onEdit: () => void } & PaymentActions) {
   const vm = useExpenseDetailViewModel(expenseId);
   if (vm.loading) return <LoadingView />;
   if (vm.error || !vm.expense) return <ErrorView message={vm.error ?? 'This expense could not be found.'} />;
@@ -92,11 +151,14 @@ export function ExpenseProfileScreen({ expenseId, onEdit }: { expenseId: string;
         rows={[
           { label: 'Category', value: expense.category, half: true },
           { label: 'Date', value: formatDate(expense.occurredOn), half: true },
-          { label: 'How sure is this figure?', value: labelOf(CERTAINTY_OPTIONS, expense.certainty), half: true },
+          { label: 'Amount certainty', value: labelOf(CERTAINTY_OPTIONS, expense.certainty), half: true },
+          // EXP-06: descriptive only; the amount is the total.
           { label: 'Quantity', value: quantity, half: true },
+          { label: 'Supplier', value: vm.supplierName, half: true },
           { label: 'Notes', value: expense.notes },
         ]}
       />
+      <RecordPaymentsPanel record={{ expenseId }} currency={expense.currency} voided={vm.isVoided} kind="expense" {...payments} />
       {vm.receipts.length > 0 ? (
         <Panel>
           <AttachmentGallery label="Receipts" files={vm.receipts} />

@@ -6,6 +6,7 @@
  * schemas in the data layer match the database.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -25,6 +26,7 @@ import { SupabaseExpenseRepository } from '@/modules/records/data/SupabaseExpens
 import { SupabaseCategoryRepository, SupabaseProductRepository } from '@/modules/records/data/SupabaseProductRepository';
 import { SupabasePlanRepository } from '@/modules/plan/data/SupabasePlanRepository';
 import { SupabaseSalesRepository } from '@/modules/records/data/SupabaseSalesRepository';
+import { SupabasePartyRepository, SupabasePaymentRepository } from '@/modules/records/data/SupabasePaymentRepository';
 
 const CODE = '123456';
 const PASSWORD = 'Verida2026';
@@ -760,3 +762,56 @@ describe('plan', () => {
     expect((await plan.getTask(taskId)).attachmentPaths).toEqual([]);
   });
 });
+
+describe('records payments (Records change request)', () => {
+  it('keeps sales, expenses and payments apart, with balances, refunds, customers and methods', async () => {
+    const { client } = await newUser('Payer');
+    const id = await newBusiness(client, { name: 'Payments Shop' });
+    const sales = new SupabaseSalesRepository(client);
+    const expenses = new SupabaseExpenseRepository(client);
+    const payments = new SupabasePaymentRepository(client);
+    const customers = new SupabasePartyRepository(client, 'customers');
+    const suppliers = new SupabasePartyRepository(client, 'suppliers');
+    const today = new Date().toISOString().slice(0, 10);
+
+    const customerId = await customers.findOrCreate(id, 'Mma Kgosi');
+    expect(await customers.findOrCreate(id, 'Mma Kgosi')).toBe(customerId);
+    const sale = { occurredOn: today, productId: null, itemName: 'Egg trays', category: 'Egg sales', quantity: 10, unit: 'trays', unitPrice: 100, notes: null, customerId, clientId: '6a1c2a52-3c1e-4bd4-9f6f-2c4f1d8a7b11' };
+    const saleId = await sales.create(id, sale);
+    expect(await sales.create(id, sale)).toBe(saleId);
+    expect(await sales.get(saleId)).toMatchObject({ customerId, currency: 'BWP', totalAmount: 1000 });
+
+    const payment = (amount: number, extra: Partial<Parameters<typeof payments.create>[1]> = {}) =>
+      payments.create(id, { kind: 'payment', saleId, expenseId: null, refundOf: null, classification: null, occurredOn: today, amount, method: 'Cash', reference: null, notes: null, receiptPaths: [], clientId: randomUUID(), ...extra });
+    const first = await payment(600);
+    await payment(400, { method: 'Mobile money' });
+    expect(await payments.saleBalance(saleId)).toEqual({ original: 1000, paid: 1000, refunded: 0, outstanding: 0, currency: 'BWP' });
+    await expect(payment(1)).rejects.toMatchObject({ code: 'validation' });
+
+    await payment(200, { kind: 'refund', refundOf: first });
+    expect((await payments.saleBalance(saleId)).refunded).toBe(200);
+    expect((await payments.listFor({ saleId })).map((p) => [p.kind, p.direction, p.amount])).toEqual([
+      ['payment', 'in', 600],
+      ['payment', 'in', 400],
+      ['refund', 'out', 200],
+    ]);
+    expect((await payments.saleBalances([saleId])).get(saleId)?.paid).toBe(1000);
+
+    const supplierId = await suppliers.findOrCreate(id, 'Feed Depot');
+    const expenseId = await expenses.create(id, { occurredOn: today, category: 'Feed', description: 'Layer mash', amount: 2000, quantity: 5, unit: 'bags', certainty: 'recorded', notes: null, supplierId });
+    await payments.create(id, { kind: 'payment', saleId: null, expenseId, refundOf: null, classification: null, occurredOn: today, amount: 500, method: 'Bank transfer', reference: 'FNB 123', notes: null, receiptPaths: [], clientId: '7b1c2a52-3c1e-4bd4-9f6f-2c4f1d8a7b13' });
+    expect(await payments.expenseBalance(expenseId)).toMatchObject({ original: 2000, paid: 500, outstanding: 1500 });
+
+    const loanId = await payments.create(id, { kind: 'payment', saleId: null, expenseId: null, refundOf: null, classification: 'loan', occurredOn: today, amount: 5000, method: 'Bank transfer', reference: null, notes: null, receiptPaths: [], clientId: '8c1c2a52-3c1e-4bd4-9f6f-2c4f1d8a7b14' });
+    expect(await payments.get(loanId)).toMatchObject({ classification: 'loan', direction: 'in', saleId: null });
+    expect((await payments.list(id, { direction: 'in' })).some((p) => p.id === loanId)).toBe(true);
+
+    await payments.addMethod(id, 'Orange Money');
+    expect(await payments.methods(id)).toEqual(['Cash', 'Mobile money', 'Bank transfer', 'Card', 'Cheque', 'Orange Money']);
+    const [custom] = await payments.customMethods(id);
+    await payments.removeMethod(custom!.id);
+    await payments.void(loanId, 'Entered by mistake');
+    expect((await payments.get(loanId)).status).toBe('voided');
+  });
+});
+

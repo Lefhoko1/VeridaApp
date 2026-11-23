@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useOnForeground } from '@/core/app/useOnForeground';
+import { newClientId } from '@/core/ids/newClientId';
 import { AppError, errorMessage } from '@/core/errors/AppError';
 import { businessScope } from '@/core/query/queryClient';
 import { useActiveBusiness } from '@/modules/business';
@@ -31,15 +32,7 @@ const toInput = (task: Task): TaskInput => ({
 
 export const isOffline = (error: unknown) => error instanceof AppError && error.code === 'network';
 
-// A random id the database uses to recognise a task sent twice (section 8).
-export function newClientId(): string {
-  const random = globalThis.crypto?.randomUUID?.();
-  if (random) return random;
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
-}
+export { newClientId };
 
 // Section 8: task changes made without a connection wait on this device and are sent when it
 // returns. Creating twice makes one task. A change to a task someone else changed meanwhile is

@@ -6,18 +6,21 @@ import { toCsv } from '@/core/export/csv';
 import { shareTextFile } from '@/core/export/shareFile';
 import { formatMoney, todayIso } from '@/core/format/format';
 import { useForm } from '@/core/forms/useForm';
+import { newClientId } from '@/core/ids/newClientId';
 import { businessScope } from '@/core/query/queryClient';
 import { useFeedback } from '@/design-system';
 import { useActiveBusiness } from '@/modules/business';
 
-import { toCategorySelectOptions, type Expense, type ExpenseInput } from '../../domain/models';
-import { expenseFormSchema } from '../../domain/validation';
+import { CERTAINTY_LABELS, toCategorySelectOptions, type Expense, type ExpenseInput } from '../../domain/models';
+import { PAYMENT_STATUS_LABELS, paymentStatus } from '../../domain/payments';
+import { SETTLEMENT_OPTIONS, expenseFormSchema } from '../../domain/validation';
+import { useSettlement } from './useSettlement';
 import { useRecordsDependencies } from '../di';
 import { useFileLinks, useReceipts } from './useReceipt';
 import { useRecordFilters } from './useRecordFilters';
 
 export function useExpenseListViewModel() {
-  const { expenses } = useRecordsDependencies();
+  const { expenses, payments } = useRecordsDependencies();
   const { business, can } = useActiveBusiness();
   const feedback = useFeedback();
   const queryClient = useQueryClient();
@@ -27,6 +30,13 @@ export function useExpenseListViewModel() {
     queryKey: [...businessScope(business.id), 'expenses', filters.filter],
     queryFn: () => expenses.list(business.id, filters.filter),
     enabled: can('records.view'),
+  });
+  // PAY-11: whether each expense is paid, from its payments.
+  const ids = (list.data ?? []).map((expense) => expense.id);
+  const balances = useQuery({
+    queryKey: [...businessScope(business.id), 'expenses', 'balances', ids],
+    queryFn: () => payments.expenseBalances(ids),
+    enabled: ids.length > 0,
   });
 
   const exportCsv = useMutation({
@@ -49,9 +59,15 @@ export function useExpenseListViewModel() {
     error: list.error ? errorMessage(list.error) : null,
     refresh: () => void queryClient.invalidateQueries({ queryKey: [...businessScope(business.id), 'expenses'] }),
     items: list.data ?? [],
+    // EXP-01: the certainty in words, in place of a bare "Figure".
+    certaintyLabel: (expense: Expense) => CERTAINTY_LABELS[expense.certainty],
+    paymentLabel(expenseId: string) {
+      const balance = balances.data?.get(expenseId);
+      return balance ? PAYMENT_STATUS_LABELS.expense[paymentStatus(balance)] : null;
+    },
     filters,
     canCreate: can('records.create'),
-    money: (amount: number) => formatMoney(amount, business.currency),
+    money: (amount: number, currency?: string) => formatMoney(amount, currency ?? business.currency),
     exportCsv: () => exportCsv.mutate(),
   };
 }
@@ -60,10 +76,16 @@ export function useExpenseListViewModel() {
 export type ExpensePrefill = { category?: string; description?: string; amount?: string; quantity?: string; unit?: string; occurredOn?: string };
 
 export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expenseId?: string; prefill?: ExpensePrefill; onDone: () => void }) {
-  const { expenses, categories } = useRecordsDependencies();
+  const { expenses, categories, suppliers } = useRecordsDependencies();
   const { business, can } = useActiveBusiness();
   const feedback = useFeedback();
   const queryClient = useQueryClient();
+  // Section 11: one id for this form, so saving twice records one expense.
+  const [clientId] = useState(newClientId);
+  // EXP-03: optional; chosen from the list or typed as a new one.
+  const [supplier, setSupplier] = useState('');
+  const settlement = useSettlement('expense');
+  const supplierList = useQuery({ queryKey: [...businessScope(business.id), 'suppliers'], queryFn: () => suppliers.list(business.id) });
   const form = useForm(expenseFormSchema, {
     occurredOn: todayIso(),
     category: '',
@@ -84,6 +106,7 @@ export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expens
     queryFn: () => expenses.get(expenseId ?? ''),
     enabled: Boolean(expenseId),
   });
+  const existingSupplier = supplierList.data?.find((item) => item.id === existing.data?.supplierId)?.name ?? '';
   const categoryOptions = useQuery({
     queryKey: categoriesKey,
     queryFn: () => categories.listOptions(business.id, 'expense'),
@@ -127,14 +150,21 @@ export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expens
 
   const save = useMutation({
     mutationFn: async (input: ExpenseInput) => {
-      if (expenseId) await expenses.update(expenseId, input);
-      else await expenses.create(business.id, input);
+      const name = (supplier || existingSupplier).trim();
+      const supplierId = name ? await suppliers.findOrCreate(business.id, name) : null;
+      if (expenseId) {
+        await expenses.update(expenseId, { ...input, supplierId });
+      } else {
+        const id = await expenses.create(business.id, { ...input, supplierId, clientId });
+        // EXP-05, PAY-10: money paid now is its own payment, recorded after the expense.
+        await settlement.record({ expenseId: id }, input.amount, input.occurredOn);
+      }
       // A category typed under "Other" joins the list for next time. The expense is saved either way.
       if (!categoryNames?.includes(input.category)) await categories.add(business.id, 'expense', input.category).catch(() => undefined);
     },
     onSuccess: () => {
       receipt.commit();
-      return finish(expenseId ? 'Expense updated.' : 'Expense recorded.');
+      return finish(expenseId ? 'Expense updated.' : settlement.choice === 'none' ? 'Expense recorded. It shows as not paid yet.' : 'Expense and payment recorded.');
     },
     ...report,
   });
@@ -142,6 +172,11 @@ export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expens
   const isVoided = existing.data?.status === 'voided';
 
   return {
+    supplier: supplier || existingSupplier,
+    setSupplier,
+    supplierOptions: [{ value: '', label: 'No supplier' }, ...(supplierList.data ?? []).filter((item) => item.isActive).map((item) => ({ value: item.name, label: item.name }))],
+    settlement: expenseId ? null : settlement,
+    settlementOptions: SETTLEMENT_OPTIONS.expense,
     isEditing: Boolean(expenseId),
     loading: Boolean(expenseId) && existing.isPending,
     loadError: existing.error ? errorMessage(existing.error) : null,
@@ -154,13 +189,15 @@ export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expens
     receipt,
     submit() {
       const input = form.validate();
-      if (input) save.mutate({ ...input, receiptPaths: receipt.paths });
+      if (!input) return;
+      if (!expenseId && !settlement.check(input.amount)) return;
+      save.mutate({ ...input, receiptPaths: receipt.paths });
     },
   };
 }
 
 export function useExpenseDetailViewModel(expenseId: string) {
-  const { expenses } = useRecordsDependencies();
+  const { expenses, suppliers } = useRecordsDependencies();
   const { business, can } = useActiveBusiness();
   const feedback = useFeedback();
   const queryClient = useQueryClient();
@@ -183,14 +220,17 @@ export function useExpenseDetailViewModel(expenseId: string) {
 
   const isVoided = detail.data?.status === 'voided';
   const receiptLinks = useFileLinks(detail.data?.receiptPaths);
+  const supplierList = useQuery({ queryKey: [...businessScope(business.id), 'suppliers'], queryFn: () => suppliers.list(business.id), enabled: Boolean(detail.data?.supplierId) });
 
   return {
     loading: detail.isPending,
     error: detail.error ? errorMessage(detail.error) : null,
     expense: detail.data ?? null,
+    supplierName: supplierList.data?.find((item) => item.id === detail.data?.supplierId)?.name ?? null,
+    certaintyLabel: detail.data ? CERTAINTY_LABELS[detail.data.certainty] : '',
     receipts: receiptLinks.files,
     isVoided,
-    money: (amount: number) => formatMoney(amount, business.currency),
+    money: (amount: number) => formatMoney(amount, detail.data?.currency ?? business.currency),
     canEdit: !isVoided && can('records.edit'),
     canVoid: !isVoided && can('records.void'),
     confirmingVoid,

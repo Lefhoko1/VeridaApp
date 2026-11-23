@@ -15,6 +15,7 @@ export function createOperationsDependencies(client: SupabaseClient, files: Busi
   };
 }
 
+export { ACTIVITY_STATUS_LABELS } from './domain/models';
 export type { RelatedOption, RelatedRecordsSource } from './domain/models';
 export { OperationsDependenciesProvider } from './presentation/di';
 export { ActivityProfileScreen, FlockProfileScreen } from './presentation/views/operationsProfiles';

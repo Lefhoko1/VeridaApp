@@ -28,6 +28,11 @@ export type Sale = {
   voidReason: string | null;
   // Where the receipts or other evidence are stored, if any were attached.
   receiptPaths: string[];
+  // SAL-02: optional.
+  customerId: string | null;
+  // FIN-07: the currency it was recorded in.
+  currency: string;
+  createdAt: string;
 };
 
 export type SaleInput = {
@@ -41,6 +46,9 @@ export type SaleInput = {
   notes: string | null;
   // Left out by imports, which never carry a receipt.
   receiptPaths?: string[];
+  customerId?: string | null;
+  // Section 11: the same form sent twice makes one sale.
+  clientId?: string;
 };
 
 export type Expense = {
@@ -56,6 +64,10 @@ export type Expense = {
   status: RecordStatus;
   voidReason: string | null;
   receiptPaths: string[];
+  // EXP-03: optional.
+  supplierId: string | null;
+  currency: string;
+  createdAt: string;
 };
 
 export type ExpenseInput = {
@@ -68,6 +80,15 @@ export type ExpenseInput = {
   certainty: ExpenseCertainty;
   notes: string | null;
   receiptPaths?: string[];
+  supplierId?: string | null;
+  clientId?: string;
+};
+
+// EXP-01: what the amount-certainty choice means, shown in lists in place of a bare code.
+export const CERTAINTY_LABELS: Record<ExpenseCertainty, string> = {
+  recorded: 'Exact',
+  estimated: 'Estimated',
+  incomplete: 'Incomplete',
 };
 
 export type ProductKind = 'product' | 'service';

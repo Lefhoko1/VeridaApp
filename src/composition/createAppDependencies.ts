@@ -8,9 +8,9 @@ import { createAssistantDependencies, createReceiptReader, type BusinessFact, ty
 import { createBusinessDependencies } from '@/modules/business';
 import { createLearningDependencies } from '@/modules/learning';
 import { createNotificationsDependencies } from '@/modules/notifications';
-import { createOperationsDependencies, type RelatedRecordsSource } from '@/modules/operations';
+import { ACTIVITY_STATUS_LABELS, createOperationsDependencies, type RelatedRecordsSource } from '@/modules/operations';
 import { createPlanDependencies, type PlanLinkSource } from '@/modules/plan';
-import { createRecordsDependencies } from '@/modules/records';
+import { createRecordsDependencies, type ActivityFeedSource } from '@/modules/records';
 
 const FACT_PERIOD_DAYS = 30;
 
@@ -98,14 +98,33 @@ export function createAppDependencies(client: SupabaseClient) {
   // Receipts, product photos and logos: one store, shared by the modules that attach files.
   const files = new SupabaseBusinessFileStore(client);
   const business = createBusinessDependencies(client, files);
-  // Records reads receipts through the assistant's AI service; this is where the two meet.
-  const records = createRecordsDependencies(client, { files, receipts: createReceiptReader(client) });
-  const operations = createOperationsDependencies(client, files, createRelatedRecordsSource(records, business));
+  // Records reads receipts through the assistant's AI service, and lists activities beside sales
+  // and expenses (records change request REC-02); this is where they meet. Operations in turn
+  // links activities to records, so the feed looks operations up only when it is used.
+  let operations: OperationsDependencies | null = null;
+  const activityFeed: ActivityFeedSource = async (businessId, filter) => {
+    if (!operations) return [];
+    const [list, types] = await Promise.all([operations.activities.list(businessId, filter), operations.activities.listTypes(businessId)]);
+    const groups = new Map(types.map((type) => [type.id, type.groupName]));
+    return list.map((activity) => ({
+      id: activity.id,
+      occurredOn: activity.occurredOn,
+      name: activity.activityName,
+      groupName: groups.get(activity.activityTypeId) ?? '',
+      quantity: activity.quantity,
+      unit: activity.unit,
+      status: activity.status,
+      statusLabel: ACTIVITY_STATUS_LABELS[activity.status],
+      voided: activity.status === 'voided' || activity.status === 'cancelled',
+    }));
+  };
+  const records = createRecordsDependencies(client, { files, receipts: createReceiptReader(client), activityFeed });
+  operations = createOperationsDependencies(client, files, createRelatedRecordsSource(records, business));
   return {
     account: createAccountDependencies(client),
     business,
     records,
-    operations,
+    operations: operations as OperationsDependencies,
     analytics,
     learning: createLearningDependencies(client),
     assistant: createAssistantDependencies(client, createBusinessFactsProvider(analytics.analytics)),

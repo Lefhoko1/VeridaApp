@@ -75,7 +75,10 @@ describe('business categories and subcategories', () => {
        values ('small_mining', 'mining', 'Small-scale mining', 'Mine', 'Small mining operations', 'pickaxe', 'Mining activity')`,
     );
     const kpis = await as(owner, `select kpi_code from platform.industry_kpis where industry_code = 'small_mining' order by sort_order`);
-    assert.deepEqual(kpis.map((row) => row.kpi_code), ['revenue', 'expenses', 'recorded_balance', 'records_captured']);
+    assert.deepEqual(kpis.map((row) => row.kpi_code), [
+      'revenue', 'expenses', 'recorded_balance', 'records_captured',
+      'cash_received', 'cash_paid', 'receivables', 'payables', 'net_sales',
+    ]);
     const business = await registerBusiness(db, owner.id, { name: 'Quarry', industry: 'small_mining' });
     assert.equal(business.industry_code, 'small_mining');
   });

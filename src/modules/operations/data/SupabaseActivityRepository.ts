@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { SupabaseClient } from '@/core/supabase/client';
 import { assertSuccess, nullableNumeric, numeric, parseRow, parseRows } from '@/core/supabase/response';
 
-import type { ActivityField, ActivityInput, ActivityRecord, ActivityStatus, ActivityType } from '../domain/models';
+import type { ActivityField, ActivityGroupOption, ActivityInput, ActivityRecord, ActivityStatus, ActivityType, CustomActivityInput } from '../domain/models';
 import type { ActivityRepository } from '../domain/repositories';
 
 const LIST_LIMIT = 200;
@@ -54,6 +54,7 @@ const typeSchema = z
     is_enabled: z.boolean(),
     enabled_by_default: z.boolean(),
     fields: z.array(fieldSchema),
+    is_custom: z.boolean().default(false),
   })
   .transform(
     (row): ActivityType => ({
@@ -75,6 +76,7 @@ const typeSchema = z
       isEnabled: row.is_enabled,
       enabledByDefault: row.enabled_by_default,
       fields: row.fields,
+      isCustom: row.is_custom,
     }),
   );
 
@@ -173,6 +175,28 @@ export class SupabaseActivityRepository implements ActivityRepository {
 
   async listTypes(businessId: string): Promise<ActivityType[]> {
     return parseRows(typeSchema, await this.db.rpc('business_activity_types', { p_business_id: businessId }));
+  }
+
+  async listGroups(): Promise<ActivityGroupOption[]> {
+    return parseRows(
+      z.object({ code: z.string(), name: z.string() }),
+      await this.client.schema('platform').from('activity_groups').select('code, name').eq('is_active', true).order('sort_order'),
+    );
+  }
+
+  async saveCustomActivity(businessId: string, input: CustomActivityInput): Promise<string> {
+    const response = await this.db.rpc('save_custom_activity', {
+      p_business_id: businessId,
+      p_id: input.id,
+      p_name: input.name,
+      p_group_code: input.groupCode,
+      p_unit: input.unit,
+      p_quantity_mode: input.quantityMode,
+      p_description: input.description,
+      p_is_active: input.isActive,
+    });
+    assertSuccess(response);
+    return z.string().parse(response.data);
   }
 
   async setTypeEnabled(businessId: string, activityTypeId: string, enabled: boolean): Promise<void> {

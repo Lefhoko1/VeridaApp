@@ -1,13 +1,15 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Divider, List, Searchbar, Text } from 'react-native-paper';
+import { Dialog, Divider, List, Portal, Searchbar, Text } from 'react-native-paper';
 
 import { formatDate, formatQuantity } from '@/core/format/format';
 import { MultiSelectField, Thumbnail, Button, DataTable, EmptyState, ErrorView, LoadingView, Panel, Row, Screen, SelectField, StatusPill, palette, spacing, supporting, useWideLayout } from '@/design-system';
 
 import { DATE_RANGE_OPTIONS } from '@/core/time/dateRange';
 
+import { useAllRecordsViewModel } from '../viewmodels/useAllRecordsViewModel';
 import { useExpenseListViewModel } from '../viewmodels/useExpenseViewModels';
+import { usePaymentListViewModel } from '../viewmodels/usePaymentViewModels';
 import { useProductListViewModel } from '../viewmodels/useProductViewModels';
 import type { useRecordFilters } from '../viewmodels/useRecordFilters';
 import { useSalesListViewModel } from '../viewmodels/useSalesViewModels';
@@ -122,8 +124,9 @@ export function SalesList({ header, onCreate, onImport, onOpen }: SalesListProps
             { key: 'item', title: 'Item or service', render: (sale) => sale.itemName, flex: 2 },
             { key: 'category', title: 'Category', render: (sale) => sale.category, flex: 1.4 },
             { key: 'qty', title: 'Quantity', render: (sale) => `${formatQuantity(sale.quantity)}${sale.unit ? ` ${sale.unit}` : ''}`, align: 'right' },
-            { key: 'price', title: 'Unit price', render: (sale) => vm.money(sale.unitPrice), align: 'right' },
-            { key: 'total', title: 'Total', render: (sale) => (sale.status === 'voided' ? voidedPill : <Text style={styles.amount}>{vm.money(sale.totalAmount)}</Text>), align: 'right', flex: 1.2 },
+            { key: 'price', title: 'Unit price', render: (sale) => vm.money(sale.unitPrice, sale.currency), align: 'right' },
+            { key: 'payment', title: 'Payment', render: (sale) => (sale.status === 'voided' ? null : <PaymentPill label={vm.paymentLabel(sale.id)} />), flex: 1.1 },
+            { key: 'total', title: 'Total', render: (sale) => (sale.status === 'voided' ? voidedPill : <Text style={styles.amount}>{vm.money(sale.totalAmount, sale.currency)}</Text>), align: 'right', flex: 1.2 },
           ]}
         />
       ) : vm.items.map((sale, index) => (
@@ -131,9 +134,10 @@ export function SalesList({ header, onCreate, onImport, onOpen }: SalesListProps
           {index > 0 ? <Divider /> : null}
           <RecordRow
             title={sale.itemName}
-            subtitle={`${formatDate(sale.occurredOn)} · ${formatQuantity(sale.quantity)}${sale.unit ? ` ${sale.unit}` : ''} × ${vm.money(sale.unitPrice)}`}
-            amount={vm.money(sale.totalAmount)}
+            subtitle={`${formatDate(sale.occurredOn)} · ${formatQuantity(sale.quantity)}${sale.unit ? ` ${sale.unit}` : ''} × ${vm.money(sale.unitPrice, sale.currency)}`}
+            amount={vm.money(sale.totalAmount, sale.currency)}
             voided={sale.status === 'voided'}
+            pill={<PaymentPill label={vm.paymentLabel(sale.id)} />}
             onPress={() => onOpen(sale.id)}
           />
         </View>
@@ -191,12 +195,15 @@ export function ExpenseList({ header, onCreate, onImport, onOpen }: ExpenseListP
             { key: 'description', title: 'Description', render: (expense) => expense.description, flex: 2.2 },
             { key: 'category', title: 'Category', render: (expense) => expense.category, flex: 1.4 },
             {
+              // EXP-01: how sure the amount is, in words.
               key: 'certainty',
-              title: 'Figure',
+              title: 'Amount certainty',
               render: (expense) =>
-                expense.status === 'voided' ? voidedPill : expense.certainty === 'recorded' ? 'Recorded' : <StatusPill label={expense.certainty === 'estimated' ? 'Estimated' : 'Incomplete'} tone="warn" />,
+                expense.status === 'voided' ? voidedPill : expense.certainty === 'recorded' ? vm.certaintyLabel(expense) : <StatusPill label={vm.certaintyLabel(expense)} tone="warn" />,
+              flex: 1.1,
             },
-            { key: 'amount', title: 'Amount', render: (expense) => <Text style={[styles.amount, expense.status === 'voided' && styles.voided]}>{vm.money(expense.amount)}</Text>, align: 'right', flex: 1.2 },
+            { key: 'payment', title: 'Payment', render: (expense) => (expense.status === 'voided' ? null : <PaymentPill label={vm.paymentLabel(expense.id)} />), flex: 1.1 },
+            { key: 'amount', title: 'Amount', render: (expense) => <Text style={[styles.amount, expense.status === 'voided' && styles.voided]}>{vm.money(expense.amount, expense.currency)}</Text>, align: 'right', flex: 1.2 },
           ]}
         />
       ) : vm.items.map((expense, index) => (
@@ -204,14 +211,190 @@ export function ExpenseList({ header, onCreate, onImport, onOpen }: ExpenseListP
           {index > 0 ? <Divider /> : null}
           <RecordRow
             title={expense.description}
-            subtitle={`${formatDate(expense.occurredOn)} · ${expense.category}`}
-            amount={vm.money(expense.amount)}
+            subtitle={`${formatDate(expense.occurredOn)} · ${expense.category}${expense.certainty !== 'recorded' ? ` · ${vm.certaintyLabel(expense)} amount` : ''}`}
+            amount={vm.money(expense.amount, expense.currency)}
             voided={expense.status === 'voided'}
-            pill={expense.certainty !== 'recorded' ? <StatusPill label={expense.certainty === 'estimated' ? 'Estimated' : 'Incomplete'} tone="warn" /> : undefined}
+            pill={<PaymentPill label={vm.paymentLabel(expense.id)} />}
             onPress={() => onOpen(expense.id)}
           />
         </View>
       ))}
+    </ListShell>
+  );
+}
+
+// SAL-05, PAY-11: paid, partly paid or not yet, from the record's payments.
+function PaymentPill({ label }: { label: string | null }) {
+  if (!label) return null;
+  return <StatusPill label={label} tone={label === 'Paid' ? 'ok' : label === 'Partly paid' ? 'warn' : 'neutral'} />;
+}
+
+type AllRecordsProps = { header?: ReactNode; onAdd: (type: 'sale' | 'expense' | 'activity' | 'payment') => void; onOpen: (type: 'sale' | 'expense' | 'activity', id: string) => void };
+
+// REC-01 to REC-07: every record in one list, each with the figure its type has.
+export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
+  const vm = useAllRecordsViewModel();
+  const wide = useWideLayout();
+  const [adding, setAdding] = useState(false);
+  const filters = (
+    <Row gap={spacing.sm} wrap>
+      <View style={styles.filter}>
+        <MultiSelectField label="Type" values={vm.types} options={vm.typeOptions} onChange={vm.setTypes} allowOther={false} allLabel="Select all" emptyText="All types" />
+      </View>
+      <View style={styles.filter}>
+        <MultiSelectField label="Category" values={vm.categories} options={vm.categoryOptions} onChange={vm.setCategories} allowOther={false} allLabel="Select all" emptyText="All categories" />
+      </View>
+      <View style={styles.filter}>
+        <SelectField label="Date" value={vm.dateRange} options={DATE_RANGE_OPTIONS} onChange={vm.setDateRange} />
+      </View>
+      {vm.isFiltered ? (
+        <Button compact icon="filter-remove-outline" onPress={vm.resetFilters}>
+          Clear filters
+        </Button>
+      ) : null}
+    </Row>
+  );
+  return (
+    <ListShell
+      header={header}
+      searchPlaceholder="Search all records"
+      search={vm.search}
+      onSearch={vm.setSearch}
+      filters={filters}
+      loading={vm.loading}
+      error={vm.error}
+      onRetry={vm.refresh}
+      refreshing={vm.refreshing}
+      onRefresh={vm.refresh}
+      isEmpty={vm.rows.length === 0}
+      empty={<EmptyState illustration={vm.isFiltered ? 'search' : 'ledger'} title={vm.isFiltered ? 'No records match your filters.' : 'No records yet.'} description={vm.isFiltered ? undefined : 'Add a sale, an expense or an activity to begin.'} />}
+      actions={
+        vm.canCreate ? (
+          <Button mode="contained" icon="plus" onPress={() => setAdding(true)}>
+            Add record
+          </Button>
+        ) : null
+      }
+    >
+      {wide ? (
+        <DataTable
+          rows={vm.rows}
+          rowKey={(row) => row.key}
+          onRowPress={(row) => onOpen(row.type, row.id)}
+          rowLabel={(row) => `${row.typeLabel}: ${row.title}, ${row.figure}`}
+          isMuted={(row) => row.voided}
+          columns={[
+            { key: 'date', title: 'Date', render: (row) => formatDate(row.occurredOn), flex: 1 },
+            { key: 'type', title: 'Type', render: (row) => row.typeLabel, flex: 0.8 },
+            { key: 'title', title: 'Record', render: (row) => row.title, flex: 2 },
+            { key: 'category', title: 'Category', render: (row) => row.category, flex: 1.4 },
+            { key: 'status', title: 'Status', render: (row) => (row.voided ? voidedPill : row.status ? <StatusPill label={row.status} tone="neutral" /> : null), flex: 1.1 },
+            // REC-07: money for sales and expenses, a quantity for activities.
+            { key: 'figure', title: 'Amount or quantity', render: (row) => <Text style={[styles.amount, row.voided && styles.voided]}>{row.figure}</Text>, align: 'right', flex: 1.2 },
+          ]}
+        />
+      ) : (
+        vm.rows.map((row, index) => (
+          <View key={row.key}>
+            {index > 0 ? <Divider /> : null}
+            <RecordRow
+              title={row.title}
+              subtitle={`${row.typeLabel} · ${formatDate(row.occurredOn)}${row.category ? ` · ${row.category}` : ''}`}
+              amount={row.figure}
+              voided={row.voided}
+              pill={row.status ? <StatusPill label={row.status} tone="neutral" /> : undefined}
+              onPress={() => onOpen(row.type, row.id)}
+            />
+          </View>
+        ))
+      )}
+      <AddRecordSheet visible={adding} onDismiss={() => setAdding(false)} onChoose={(type) => {
+        setAdding(false);
+        onAdd(type);
+      }} />
+    </ListShell>
+  );
+}
+
+// REC-03: one "Add record" with each kind of record.
+function AddRecordSheet({ visible, onDismiss, onChoose }: { visible: boolean; onDismiss: () => void; onChoose: (type: 'sale' | 'expense' | 'activity' | 'payment') => void }) {
+  return (
+    <Portal>
+      <Dialog visible={visible} onDismiss={onDismiss}>
+        <Dialog.Title>Add a record</Dialog.Title>
+        <Dialog.Content>
+          <List.Item title="Sale" description="Something you sold" left={(p) => <List.Icon {...p} icon="cash-plus" />} onPress={() => onChoose('sale')} />
+          <List.Item title="Expense" description="A cost you incurred" left={(p) => <List.Icon {...p} icon="cash-minus" />} onPress={() => onChoose('expense')} />
+          <List.Item title="Activity" description="Work done, such as eggs collected or deliveries" left={(p) => <List.Icon {...p} icon="clipboard-check-outline" />} onPress={() => onChoose('activity')} />
+          <List.Item title="Payment" description="Money received or paid" left={(p) => <List.Icon {...p} icon="swap-horizontal" />} onPress={() => onChoose('payment')} />
+        </Dialog.Content>
+        <Dialog.Actions>
+          <Button onPress={onDismiss}>Cancel</Button>
+        </Dialog.Actions>
+      </Dialog>
+    </Portal>
+  );
+}
+
+type PaymentListProps = { header?: ReactNode; onCreate: () => void; onOpen: (id: string) => void; onManageMethods: () => void };
+
+// Section 6: every money movement, in and out, kept apart from sales and expenses.
+export function PaymentList({ header, onCreate, onOpen, onManageMethods }: PaymentListProps) {
+  const vm = usePaymentListViewModel();
+  const wide = useWideLayout();
+  return (
+    <ListShell
+      header={header}
+      searchPlaceholder="Search payments"
+      search={vm.search}
+      onSearch={vm.setSearch}
+      filters={
+        <View style={styles.filter}>
+          <SelectField label="Show" value={vm.direction} options={vm.directionOptions} onChange={vm.setDirection} />
+        </View>
+      }
+      loading={vm.loading}
+      error={vm.error}
+      onRetry={vm.refresh}
+      isEmpty={vm.items.length === 0}
+      empty={<EmptyState illustration="ledger" title="No payments yet." description="Record money received for a sale, money paid for an expense, or standalone money such as a loan." />}
+      actions={
+        <>
+          {vm.canCreate ? (
+            <Button mode="contained" icon="plus" onPress={onCreate}>
+              Record a payment
+            </Button>
+          ) : null}
+          {vm.canManageMethods ? (
+            <Button mode="outlined" icon="credit-card-settings-outline" onPress={onManageMethods}>
+              Payment methods
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      {wide ? (
+        <DataTable
+          rows={vm.items}
+          rowKey={(item) => item.id}
+          onRowPress={(item) => onOpen(item.id)}
+          rowLabel={(item) => `${item.title}, ${item.amount}`}
+          isMuted={(item) => item.voided}
+          columns={[
+            { key: 'what', title: 'What', render: (item) => item.title, flex: 1.6 },
+            { key: 'detail', title: 'Date, method and reference', render: (item) => item.detail, flex: 2 },
+            { key: 'status', title: 'Status', render: (item) => (item.voided ? voidedPill : null), flex: 0.8 },
+            { key: 'amount', title: 'Amount', render: (item) => <Text style={[styles.amount, item.voided && styles.voided]}>{item.amount}</Text>, align: 'right', flex: 1.2 },
+          ]}
+        />
+      ) : (
+        vm.items.map((item, index) => (
+          <View key={item.id}>
+            {index > 0 ? <Divider /> : null}
+            <RecordRow title={item.title} subtitle={item.detail} amount={item.amount} voided={item.voided} onPress={() => onOpen(item.id)} />
+          </View>
+        ))
+      )}
     </ListShell>
   );
 }

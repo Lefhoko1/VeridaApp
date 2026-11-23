@@ -20,6 +20,7 @@ const type: ActivityType = {
   isEnabled: true,
   enabledByDefault: true,
   fields: [],
+  isCustom: false,
 };
 const input = { quantity: 5 as number | null, unit: 'eggs' as string | null, notes: null };
 

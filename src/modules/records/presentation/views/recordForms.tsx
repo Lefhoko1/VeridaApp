@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Checkbox, Text } from 'react-native-paper';
 
 import { AttachmentField, AttachmentsField, Button, DateField, ErrorView, FieldGrid, FormField, LoadingView, Notice, Panel, Row, Screen, SelectField, palette } from '@/design-system';
 
@@ -7,6 +7,7 @@ import { CERTAINTY_OPTIONS, PRODUCT_KIND_OPTIONS } from '../../domain/validation
 import { useExpenseFormViewModel, type ExpensePrefill } from '../viewmodels/useExpenseViewModels';
 import { useProductFormViewModel } from '../viewmodels/useProductViewModels';
 import type { ReceiptsViewModel } from '../viewmodels/useReceipt';
+import type { SettlementViewModel } from '../viewmodels/useSettlement';
 import { useSaleFormViewModel, type SalePrefill } from '../viewmodels/useSalesViewModels';
 
 function VoidedNotice({ reason }: { reason: string | null }) {
@@ -36,6 +37,26 @@ function ReceiptsField({ receipts, disabled }: { receipts: ReceiptsViewModel; di
   );
 }
 
+// SAL-04, PAY-10: money received or paid now is recorded as its own payment.
+function SettlementFields({ settlement, options, kind }: { settlement: SettlementViewModel; options: { value: string; label: string }[]; kind: 'sale' | 'expense' }) {
+  return (
+    <Panel>
+      <SelectField label={kind === 'sale' ? 'Has the customer paid?' : 'Have you paid for this?'} value={settlement.choice} options={options} onChange={settlement.setChoice} />
+      {settlement.choice !== 'none' ? (
+        <FieldGrid>
+          {settlement.choice === 'part' ? <FormField label={settlement.amountLabel} value={settlement.amount} onChangeText={settlement.setAmount} keyboardType="decimal-pad" /> : null}
+          <SelectField label="Payment method" value={settlement.method} options={settlement.methodOptions} onChange={settlement.setMethod} />
+        </FieldGrid>
+      ) : null}
+      <Text style={styles.hint}>
+        {kind === 'sale'
+          ? 'A sale is what you sold; a payment is the money you actually received. You can record more payments later.'
+          : 'An expense is the cost; a payment is the money you actually paid. You can record more payments later.'}
+      </Text>
+    </Panel>
+  );
+}
+
 export function SaleFormScreen({ saleId, prefill, onDone }: { saleId?: string; prefill?: SalePrefill; onDone: () => void }) {
   const vm = useSaleFormViewModel({ saleId, prefill, onDone });
   if (vm.loading) return <LoadingView />;
@@ -60,8 +81,13 @@ export function SaleFormScreen({ saleId, prefill, onDone }: { saleId?: string; p
         <Text style={styles.total} accessibilityLiveRegion="polite">
           Total: {vm.totalPreview}
         </Text>
+        {vm.canAddToCatalogue && values.itemName.trim() ? (
+          <Checkbox.Item label="Save this item to my catalogue" status={vm.addToCatalogue ? 'checked' : 'unchecked'} onPress={vm.toggleCatalogue} mode="android" position="leading" />
+        ) : null}
+        <SelectField label="Customer (optional)" value={vm.customer} options={vm.customerOptions} onChange={vm.setCustomer} allowOther disabled={vm.isVoided} hint="Choose one, or type a new customer under Other." />
         <FormField label="Notes (optional)" value={values.notes} onChangeText={(v) => setValue('notes', v)} error={errors.notes} multiline placeholder="Context that will help you understand this later" disabled={vm.isVoided} />
       </Panel>
+      {vm.settlement ? <SettlementFields settlement={vm.settlement} options={vm.settlementOptions} kind="sale" /> : null}
       <ReceiptsField receipts={vm.receipt} disabled={!vm.canSave} />
       {vm.canSave ? (
         <Button mode="contained" onPress={vm.submit} loading={vm.saving} disabled={vm.saving}>
@@ -87,14 +113,18 @@ export function ExpenseFormScreen({ expenseId, prefill, onDone }: { expenseId?: 
           <SelectField label="Category" value={values.category} options={vm.categoryOptions} onChange={(v) => setValue('category', v)} error={errors.category} disabled={vm.isVoided} allowOther />
           <FormField label="Description" value={values.description} onChangeText={(v) => setValue('description', v)} error={errors.description} disabled={vm.isVoided} />
           <FormField label="Amount" value={values.amount} onChangeText={(v) => setValue('amount', v)} error={errors.amount} keyboardType="decimal-pad" disabled={vm.isVoided} />
-          <SelectField label="How sure is this figure?" value={values.certainty} options={CERTAINTY_OPTIONS} onChange={(v) => setValue('certainty', v)} error={errors.certainty} disabled={vm.isVoided} />
+          <SelectField label="How sure is this amount?" value={values.certainty} options={CERTAINTY_OPTIONS} onChange={(v) => setValue('certainty', v)} error={errors.certainty} disabled={vm.isVoided} />
           <Row>
             <FormField style={styles.grow} label="Quantity (optional)" value={values.quantity} onChangeText={(v) => setValue('quantity', v)} error={errors.quantity} keyboardType="decimal-pad" disabled={vm.isVoided} />
             <FormField style={styles.grow} label="Unit (optional)" value={values.unit} onChangeText={(v) => setValue('unit', v)} error={errors.unit} placeholder="e.g. kg" disabled={vm.isVoided} />
           </Row>
         </FieldGrid>
+        {/* EXP-06: quantity and unit describe the expense; they never multiply the amount. */}
+        <Text style={styles.hint}>The amount is the total for this expense. Quantity and unit only describe it, so 5 items for P500 is P500.</Text>
+        <SelectField label="Supplier (optional)" value={vm.supplier} options={vm.supplierOptions} onChange={vm.setSupplier} allowOther disabled={vm.isVoided} hint="Choose one, or type a new supplier under Other." />
         <FormField label="Notes (optional)" value={values.notes} onChangeText={(v) => setValue('notes', v)} error={errors.notes} multiline disabled={vm.isVoided} />
       </Panel>
+      {vm.settlement ? <SettlementFields settlement={vm.settlement} options={vm.settlementOptions} kind="expense" /> : null}
       <ReceiptsField receipts={vm.receipt} disabled={!vm.canSave} />
       {vm.canSave ? (
         <Button mode="contained" onPress={vm.submit} loading={vm.saving} disabled={vm.saving}>
@@ -152,6 +182,7 @@ export function ProductFormScreen({ productId, onDone }: { productId?: string; o
 }
 
 const styles = StyleSheet.create({
+  hint: { color: palette.deepTeal, opacity: 0.75, fontSize: 12 },
   grow: { flex: 1, minWidth: 0 },
   total: { fontWeight: '700', color: palette.deepTeal },
 });

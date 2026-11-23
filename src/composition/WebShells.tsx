@@ -36,6 +36,7 @@ const WORKSPACE_SECTIONS: Record<string, string> = {
   records: 'records',
   sales: 'records',
   expenses: 'records',
+  payments: 'records',
   activities: 'records',
   products: 'records',
   flocks: 'records',
