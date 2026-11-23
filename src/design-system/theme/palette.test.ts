@@ -1,4 +1,4 @@
-import { palette, supporting } from './palette';
+import { accent, palette, supporting } from './palette';
 
 function luminance(hex: string): number {
   const channel = (offset: number) => {
@@ -18,11 +18,11 @@ const WCAG_AA_TEXT = 4.5;
 describe('colour palette', () => {
   it('matches the approved palette exactly', () => {
     expect(palette).toEqual({
-      deepTeal: '#153C46',
-      teal: '#237C78',
-      softMint: '#DCECE7',
-      warmIvory: '#F7F6F0',
-      mutedCoral: '#E69A7A',
+      deepTeal: '#1F3130',
+      teal: '#354C4C',
+      softMint: '#E5EBEA',
+      warmIvory: '#F4F5F3',
+      mutedCoral: '#F8D0B3',
     });
   });
 
@@ -46,9 +46,14 @@ describe('colour palette', () => {
     ['header text at the bright end of the gradient', supporting.white, palette.teal],
     ['coral tile icon', supporting.coralText, supporting.coralWash],
     ['eyebrow label', supporting.eyebrowText, supporting.eyebrowWash],
-    ['sidebar link', supporting.navText, supporting.white],
-    ['sidebar link on hover', supporting.navText, supporting.navHover],
-    ['active sidebar link', supporting.eyebrowText, supporting.navActive],
+    // The sidebar and feature cards are dark evergreen. Hover and active washes are faint overlays on it.
+    ['sidebar link', supporting.navText, palette.deepTeal],
+    ['active sidebar link', supporting.onDark, palette.deepTeal],
+    ['active sidebar icon', palette.mutedCoral, palette.deepTeal],
+    ['muted text on a dark card', supporting.onDarkMuted, palette.deepTeal],
+    ['unread badge', palette.deepTeal, accent.sun],
+    ['tab label over the peach pill', palette.deepTeal, palette.mutedCoral],
+    ['hero button on a dark card', palette.deepTeal, palette.mutedCoral],
     ['muted text on the page', supporting.mutedText, supporting.pageWash],
     ['user chat bubble', supporting.white, palette.deepTeal],
   ])('%s meets WCAG AA', (_name, foreground, background) => {

@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import Animated from 'react-native-reanimated';
 
-import { palette, supporting } from '../theme/palette';
+import { serif } from '../theme/fonts';
+import { accent, palette, supporting } from '../theme/palette';
 import { radius, spacing } from '../theme/theme';
 import { Illustration, type IllustrationName } from './art';
 import { Button } from './button';
@@ -28,15 +29,15 @@ export function StatusPill({ label, tone = 'neutral' }: { label: string; tone?: 
 }
 
 const NOTICE_TONES = {
-  warn: { background: supporting.coralWash, color: supporting.coralText, icon: 'alert-circle-outline' },
-  info: { background: supporting.mintWash, color: palette.deepTeal, icon: 'information-outline' },
+  warn: { background: supporting.coralWash, color: supporting.coralText, rule: accent.peachDeep, icon: 'alert-circle-outline' },
+  info: { background: supporting.mintWash, color: palette.deepTeal, rule: palette.deepTeal, icon: 'information-outline' },
 } as const;
 
 // warn asks for attention and is announced straight away. info is quiet guidance, such as a disclaimer.
 export function Notice({ children, title, tone = 'warn' }: { children: ReactNode; title?: string; tone?: keyof typeof NOTICE_TONES }) {
   const colors = NOTICE_TONES[tone];
   return (
-    <View style={[styles.notice, { backgroundColor: colors.background }]} accessibilityRole={tone === 'warn' ? 'alert' : undefined}>
+    <View style={[styles.notice, { backgroundColor: colors.background, borderLeftColor: colors.rule }]} accessibilityRole={tone === 'warn' ? 'alert' : undefined}>
       <Icon source={colors.icon} size={18} color={colors.color} />
       <View style={styles.noticeBody}>
         {title ? <Text style={[styles.noticeTitle, { color: colors.color }]}>{title}</Text> : null}
@@ -80,9 +81,7 @@ export function EmptyState({ illustration, icon, title, description, action }: E
   return (
     <Animated.View entering={entrance()} style={styles.empty}>
       {illustration ? <Illustration name={illustration} size={112} /> : icon ? <Icon source={icon} size={28} color={palette.teal} /> : null}
-      <Text variant="titleSmall" style={styles.emptyTitle}>
-        {title}
-      </Text>
+      <Text style={styles.emptyTitle}>{title}</Text>
       {description ? (
         <Text variant="bodySmall" style={styles.stateText}>
           {description}
@@ -94,16 +93,16 @@ export function EmptyState({ illustration, icon, title, description, action }: E
 }
 
 const styles = StyleSheet.create({
-  pill: { paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.xs, borderRadius: 99, alignSelf: 'flex-start' },
-  pillText: { fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  notice: { flexDirection: 'row', gap: spacing.sm, borderRadius: radius.md, padding: spacing.md },
+  pill: { paddingHorizontal: spacing.sm + 3, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  pillText: { fontSize: 11, lineHeight: 16, fontWeight: '600', letterSpacing: 0.2 },
+  notice: { flexDirection: 'row', gap: spacing.sm, borderRadius: radius.sm, padding: spacing.md, borderLeftWidth: 3 },
   noticeBody: { flex: 1, gap: spacing.xs },
   noticeTitle: { fontWeight: '700', fontSize: 13 },
   noticeText: { fontSize: 12, lineHeight: 18 },
   loading: { paddingVertical: spacing.lg, gap: spacing.md, width: '100%' },
-  loadingBlock: { borderRadius: radius.lg, marginBottom: spacing.sm },
+  loadingBlock: { borderRadius: radius.md, marginBottom: spacing.sm },
   centered: { padding: spacing.xxl, alignItems: 'center', justifyContent: 'center', gap: spacing.md, flexGrow: 1 },
   stateText: { textAlign: 'center', color: supporting.mutedText },
   empty: { paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignItems: 'center', gap: spacing.sm },
-  emptyTitle: { color: palette.deepTeal, textAlign: 'center' },
+  emptyTitle: { ...serif, color: palette.deepTeal, textAlign: 'center', fontSize: 20, lineHeight: 26 },
 });

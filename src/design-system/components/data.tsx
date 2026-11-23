@@ -1,9 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
+import { FONT_FAMILY, serif } from '../theme/fonts';
 import { palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
-import { GrowBar, GrowColumn, motion, PressableScale, Reveal } from './motion';
+import { CountUp, GrowBar, GrowColumn, motion, PressableScale, Reveal } from './motion';
 import { IconTile, type TileTone } from './art';
 import { Panel } from './layout';
 import { useWideLayout } from './responsive';
@@ -19,16 +20,18 @@ type MetricCardProps = {
   index?: number;
 };
 
+// A statistic as in the design: small spaced capitals, a large serif figure that counts up, and a
+// hairline under the label. The first card of a row is the dark feature card.
 export function MetricCard({ label, value, caption, status, onPress, index = 0 }: MetricCardProps) {
   const wide = useWideLayout();
+  const dark = index === 0;
   return (
     <Reveal index={index} style={[styles.metricSlot, wide && styles.metricSlotWide]}>
-      <PressableScale onPress={onPress} disabled={!onPress} style={styles.metric} accessibilityRole={onPress ? 'button' : undefined}>
-        <Text style={styles.metricLabel}>{label}</Text>
-        <Text style={styles.metricValue} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-        </Text>
-        {caption ? <Text style={styles.metricCaption}>{caption}</Text> : null}
+      <PressableScale lift onPress={onPress} disabled={!onPress} style={[styles.metric, dark && styles.metricDark]} accessibilityRole={onPress ? 'button' : undefined}>
+        <Text style={[styles.metricLabel, dark && styles.metricLabelDark]}>{label.toUpperCase()}</Text>
+        <View style={[styles.metricRule, dark && styles.metricRuleDark]} />
+        <CountUp value={value} style={[styles.metricValue, dark && styles.metricValueDark]} numberOfLines={1} adjustsFontSizeToFit />
+        {caption ? <Text style={[styles.metricCaption, dark && styles.metricCaptionDark]}>{caption}</Text> : null}
         {status ? <StatusPill label={status.label} tone={status.tone} /> : null}
       </PressableScale>
     </Reveal>
@@ -99,7 +102,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 export function LabelValue({ label, value, half = false }: { label: string; value: string; half?: boolean }) {
   return (
     <View style={[styles.labelValue, half && styles.labelValueHalf]}>
-      <Text style={styles.metricLabel}>{label}</Text>
+      <Text style={styles.labelText}>{label.toUpperCase()}</Text>
       <Text variant="bodyMedium" style={styles.valueText}>
         {value}
       </Text>
@@ -125,18 +128,14 @@ export function ProfileHeader({ icon, tone, title, subtitle, value, status, stru
       <View style={styles.profileTop}>
         <IconTile icon={icon} tone={tone} size={48} />
         <View style={styles.profileText}>
-          <Text variant="titleLarge" style={styles.profileTitle} accessibilityRole="header">
+          <Text style={styles.profileHeading} accessibilityRole="header">
             {title}
           </Text>
           {subtitle ? <Text style={styles.metricCaption}>{subtitle}</Text> : null}
         </View>
         {status ? <StatusPill label={status.label} tone={status.tone} /> : null}
       </View>
-      {value ? (
-        <Text style={[styles.profileValue, struckThrough && styles.struck]} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-        </Text>
-      ) : null}
+      {value ? <CountUp value={value} style={[styles.profileValue, struckThrough && styles.struck]} numberOfLines={1} adjustsFontSizeToFit /> : null}
     </Panel>
   );
 }
@@ -150,7 +149,7 @@ export function DetailPanel({ title, rows }: { title?: string; rows: DetailRow[]
   return (
     <Panel>
       {title ? (
-        <Text variant="titleMedium" style={styles.profileTitle} accessibilityRole="header">
+        <Text style={styles.detailTitle} accessibilityRole="header">
           {title}
         </Text>
       ) : null}
@@ -167,7 +166,9 @@ const styles = StyleSheet.create({
   profileTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   profileText: { flex: 1, gap: 2 },
   profileTitle: { color: palette.deepTeal },
-  profileValue: { color: palette.deepTeal, fontSize: 32, lineHeight: 40, fontWeight: '800', letterSpacing: -1 },
+  profileHeading: { ...serif, color: palette.deepTeal, fontSize: 26, lineHeight: 31, letterSpacing: -0.3 },
+  detailTitle: { ...serif, color: palette.deepTeal, fontSize: 20, lineHeight: 25 },
+  profileValue: { ...serif, color: palette.deepTeal, fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
   struck: { textDecorationLine: 'line-through', color: supporting.mutedText },
   detailRows: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
@@ -177,23 +178,29 @@ const styles = StyleSheet.create({
   metric: {
     flexGrow: 1,
     backgroundColor: supporting.white,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: supporting.line,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.xs,
+    borderRadius: radius.md,
+    padding: spacing.lg + 2,
+    gap: spacing.xs + 2,
     ...shadows.soft,
   },
-  metricLabel: { color: supporting.mutedText, fontSize: 12, fontWeight: '600' },
-  metricValue: { color: palette.deepTeal, fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8 },
-  metricCaption: { color: supporting.mutedText, fontSize: 11, lineHeight: 15 },
+  metricDark: { backgroundColor: palette.deepTeal, borderColor: palette.deepTeal, ...shadows.raised },
+  metricLabel: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 10.5, fontWeight: '700', letterSpacing: 1.4 },
+  metricLabelDark: { color: palette.mutedCoral },
+  metricRule: { height: 1, width: 28, backgroundColor: palette.mutedCoral, marginVertical: 2 },
+  metricRuleDark: { backgroundColor: 'rgba(248, 208, 179, 0.5)' },
+  metricValue: { ...serif, color: palette.deepTeal, fontSize: 36, lineHeight: 42, letterSpacing: -0.6 },
+  metricValueDark: { color: supporting.onDark },
+  metricCaption: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 11.5, lineHeight: 16 },
+  metricCaptionDark: { color: supporting.onDarkMuted },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   barLabel: { width: 72, fontSize: 12, color: supporting.ink },
   barValue: { width: 88, textAlign: 'right', fontSize: 12, fontWeight: '700', color: palette.deepTeal },
   chart: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: spacing.xs, paddingTop: spacing.sm },
   chartGroup: { alignItems: 'center', gap: spacing.xs, flex: 1 },
-  chartBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: CHART_HEIGHT, borderBottomWidth: 1, borderBottomColor: '#CDDFD4', alignSelf: 'stretch', justifyContent: 'center' },
-  gridLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#E5EEE8' },
+  chartBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: CHART_HEIGHT, borderBottomWidth: 1, borderBottomColor: supporting.axisLine, alignSelf: 'stretch', justifyContent: 'center' },
+  gridLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: supporting.gridLine },
   chartLabel: { fontSize: 11, color: supporting.mutedText },
   legend: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.sm },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -201,4 +208,5 @@ const styles = StyleSheet.create({
   labelValue: { gap: 2, width: '100%' },
   labelValueHalf: { width: 'auto', flexBasis: '45%', flexGrow: 1 },
   valueText: { fontWeight: '600', color: supporting.ink },
+  labelText: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 10.5, fontWeight: '700', letterSpacing: 1.2 },
 });

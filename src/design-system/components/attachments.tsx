@@ -244,6 +244,6 @@ const styles = StyleSheet.create({
   tileColumn: { alignItems: 'center' },
   tile: { width: 112, height: 112, borderRadius: radius.md, overflow: 'hidden', backgroundColor: supporting.mintWash, borderWidth: 1, borderColor: supporting.mintBorder, alignItems: 'center', justifyContent: 'center' },
   tileEmpty: { borderStyle: 'dashed', gap: spacing.xs },
-  removeBadge: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(21, 60, 70, 0.75)', alignItems: 'center', justifyContent: 'center' },
+  removeBadge: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(31, 49, 48, 0.78)', alignItems: 'center', justifyContent: 'center' },
   thumb: { backgroundColor: palette.softMint, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
 });

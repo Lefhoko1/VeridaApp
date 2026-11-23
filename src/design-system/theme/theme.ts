@@ -1,37 +1,46 @@
 import { configureFonts, MD3LightTheme, type MD3Theme } from 'react-native-paper';
 
-import { FONT_FAMILY } from './fonts';
+import { FONT_FAMILY, SERIF_FAMILY } from './fonts';
 import { palette, supporting } from './palette';
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
+// Crisp, editorial corners on cards and fields; buttons and labels are pills.
+export const radius = { sm: 6, md: 10, lg: 14, xl: 18, xxl: 24, pill: 999 } as const;
 export const contentMaxWidth = 720;
 
-// The prototype's hero gradient. Written out because LinearGradient needs a tuple of at least two colours.
+// Written out because LinearGradient needs a tuple of at least two colours.
 export const gradients = {
-  brand: [palette.deepTeal, palette.teal],
-  bar: ['#2F968E', palette.teal],
-  barCoral: ['#F2B79C', palette.mutedCoral],
+  brand: [palette.deepTeal, '#2A403F'],
+  bar: ['#506767', palette.teal],
+  barCoral: ['#FBE0CC', palette.mutedCoral],
+  // A dark wash over photographs, so light text stays readable.
+  photo: ['rgba(31, 49, 48, 0.15)', 'rgba(31, 49, 48, 0.78)'],
 } as const;
 
-// Soft shadows from the updated design, so that surfaces lift gently off the light page.
+// Shadows are barely there: surfaces are told apart by hairlines and tone, as in the design.
 export const shadows = {
-  soft: { boxShadow: '0px 5px 20px rgba(21, 60, 70, 0.05)' },
-  raised: { boxShadow: '0px 8px 32px rgba(21, 60, 70, 0.08)' },
+  soft: { boxShadow: '0px 1px 2px rgba(31, 49, 48, 0.04), 0px 8px 24px rgba(31, 49, 48, 0.04)' },
+  raised: { boxShadow: '0px 18px 48px rgba(31, 49, 48, 0.10)' },
 } as const;
 
-const baseFonts = configureFonts({ config: { fontFamily: FONT_FAMILY } });
+const sans = configureFonts({ config: { fontFamily: FONT_FAMILY } });
+const serifFace = { fontFamily: SERIF_FAMILY, fontWeight: '400' } as const;
 
+// Headlines in the serif, everything else in DM Sans.
 const fonts: MD3Theme['fonts'] = {
-  ...baseFonts,
-  displaySmall: { ...baseFonts.displaySmall, fontWeight: '800', letterSpacing: -0.8 },
-  headlineLarge: { ...baseFonts.headlineLarge, fontWeight: '800', letterSpacing: -0.7 },
-  headlineMedium: { ...baseFonts.headlineMedium, fontWeight: '800', letterSpacing: -0.6 },
-  headlineSmall: { ...baseFonts.headlineSmall, fontWeight: '700', letterSpacing: -0.4 },
-  titleLarge: { ...baseFonts.titleLarge, fontWeight: '700', letterSpacing: -0.3 },
-  titleMedium: { ...baseFonts.titleMedium, fontWeight: '600', letterSpacing: -0.1 },
-  titleSmall: { ...baseFonts.titleSmall, fontWeight: '600', letterSpacing: 0 },
-  labelLarge: { ...baseFonts.labelLarge, fontWeight: '600', letterSpacing: 0 },
+  ...sans,
+  displayLarge: { ...sans.displayLarge, ...serifFace, letterSpacing: -1 },
+  displayMedium: { ...sans.displayMedium, ...serifFace, letterSpacing: -0.8 },
+  displaySmall: { ...sans.displaySmall, ...serifFace, letterSpacing: -0.6 },
+  headlineLarge: { ...sans.headlineLarge, ...serifFace, letterSpacing: -0.5 },
+  headlineMedium: { ...sans.headlineMedium, ...serifFace, letterSpacing: -0.4 },
+  headlineSmall: { ...sans.headlineSmall, ...serifFace, letterSpacing: -0.2 },
+  titleLarge: { ...sans.titleLarge, ...serifFace, fontSize: 24, lineHeight: 30, letterSpacing: -0.2 },
+  titleMedium: { ...sans.titleMedium, fontWeight: '600', letterSpacing: -0.1 },
+  titleSmall: { ...sans.titleSmall, fontWeight: '600', letterSpacing: 0 },
+  labelLarge: { ...sans.labelLarge, fontWeight: '600', letterSpacing: 0.1 },
+  bodyLarge: { ...sans.bodyLarge, letterSpacing: 0 },
+  bodyMedium: { ...sans.bodyMedium, letterSpacing: 0 },
 };
 
 export const veridaTheme: MD3Theme = {
@@ -40,13 +49,14 @@ export const veridaTheme: MD3Theme = {
   fonts,
   colors: {
     ...MD3LightTheme.colors,
-    primary: palette.teal,
+    // Buttons and selections in the evergreen ink, as in the design.
+    primary: palette.deepTeal,
     onPrimary: supporting.white,
     primaryContainer: palette.softMint,
     onPrimaryContainer: palette.deepTeal,
-    secondary: palette.deepTeal,
+    secondary: palette.teal,
     onSecondary: supporting.white,
-    secondaryContainer: palette.softMint,
+    secondaryContainer: palette.mutedCoral,
     onSecondaryContainer: palette.deepTeal,
     tertiary: palette.mutedCoral,
     onTertiary: palette.deepTeal,

@@ -188,5 +188,5 @@ const styles = StyleSheet.create({
   kpiValue: { fontWeight: '700', color: palette.deepTeal, alignSelf: 'center', marginLeft: spacing.md },
   dialog: { backgroundColor: supporting.white, maxWidth: 480, width: '90%', alignSelf: 'center' },
   dialogBody: { gap: spacing.md },
-  dialogValue: { fontWeight: '800', color: palette.deepTeal },
+  dialogValue: { fontWeight: '700', color: palette.deepTeal },
 });

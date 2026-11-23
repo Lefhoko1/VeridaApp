@@ -19,5 +19,5 @@ export function BrandLogo({ size = 34, inverse = false }: { size?: number; inver
 }
 
 const styles = StyleSheet.create({
-  badge: { alignSelf: 'flex-start', backgroundColor: supporting.white, boxShadow: '0px 6px 18px rgba(21, 60, 70, 0.18)' },
+  badge: { alignSelf: 'flex-start', backgroundColor: supporting.white, boxShadow: '0px 6px 18px rgba(0, 0, 0, 0.18)' },
 });

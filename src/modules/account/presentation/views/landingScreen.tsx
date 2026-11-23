@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEve
 import { Icon, Text, TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BrandLogo, Button, Kicker, palette, supporting } from '@/design-system';
+import { accent, BrandLogo, Button, Kicker, palette, serif, supporting, TextReveal } from '@/design-system';
 
 // The public landing page, from the Verida_Hero_Image_Right_Updated design. It describes Verida and
 // leads to registration and sign-in; it has no data of its own.
@@ -181,7 +181,7 @@ export function LandingScreen({ onGetStarted, onSignIn }: { onGetStarted: () => 
             {FEATURES.map((feature) => (
               <View key={feature.title} style={[styles.feature, phone && styles.featurePhone]}>
                 <View style={styles.featureIcon}>
-                  <Icon source={feature.icon} size={23} color={palette.teal} />
+                  <Icon source={feature.icon} size={23} color={palette.deepTeal} />
                 </View>
                 <Text style={styles.cardTitle} role="heading" aria-level={3}>
                   {feature.title}
@@ -235,15 +235,13 @@ export function LandingScreen({ onGetStarted, onSignIn }: { onGetStarted: () => 
         </Section>
 
         <Section soft onLayout={remember('platform')} phone={phone}>
-          <LinearGradient colors={[palette.deepTeal, '#206E6D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, !phone && styles.previewRow, phone && styles.previewPhone]}>
+          <LinearGradient colors={[palette.deepTeal, '#2A403F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, !phone && styles.previewRow, phone && styles.previewPhone]}>
             <View style={styles.previewCopy}>
               <Kicker inverse>Your business at a glance</Kicker>
-              <Text style={[styles.h2, styles.h2Left, styles.onDark]} role="heading" aria-level={2}>
-                A calm workspace for confident decisions.
-              </Text>
+              <TextReveal text="A calm workspace for confident decisions." style={[styles.h2, styles.h2Left, styles.onDark]} />
               <Text style={styles.previewBody}>See your performance, financial trends, records and useful recommendations without unnecessary complexity.</Text>
               <View style={styles.buttonRow}>
-                <Button mode="contained" buttonColor={supporting.white} textColor={palette.deepTeal} onPress={onGetStarted}>
+                <Button mode="contained" buttonColor={palette.mutedCoral} textColor={palette.deepTeal} onPress={onGetStarted}>
                   Explore the possibilities ↗
                 </Button>
               </View>
@@ -270,7 +268,7 @@ export function LandingScreen({ onGetStarted, onSignIn }: { onGetStarted: () => 
                   <View key={line} style={[styles.chartLine, { bottom: line * 38 }]} />
                 ))}
                 {PREVIEW_BARS.map((ratio, index) => (
-                  <LinearGradient key={index} colors={['#38A396', palette.teal]} style={[styles.chartBar, { height: `${ratio * 100}%` }]} />
+                  <LinearGradient key={index} colors={[palette.mutedCoral, accent.peachDeep]} style={[styles.chartBar, { height: `${ratio * 100}%` }]} />
                 ))}
               </View>
               <Text style={styles.dashNote}>Illustrative dashboard data · Revenue trend</Text>
@@ -286,7 +284,7 @@ export function LandingScreen({ onGetStarted, onSignIn }: { onGetStarted: () => 
               </Text>
               <Text style={styles.ctaBody}>Better records. Better understanding. Better decisions.</Text>
             </View>
-            <Button mode="contained" buttonColor={supporting.white} textColor={palette.deepTeal} onPress={onGetStarted}>
+            <Button mode="contained" buttonColor={palette.mutedCoral} textColor={palette.deepTeal} onPress={onGetStarted}>
               Get started →
             </Button>
           </View>
@@ -319,9 +317,7 @@ function SectionHeading({ kicker, title, body }: { kicker: string; title: string
   return (
     <View style={styles.sectionHeading}>
       <Kicker>{kicker}</Kicker>
-      <Text style={styles.h2} role="heading" aria-level={2}>
-        {title}
-      </Text>
+      <TextReveal text={title} style={[styles.h2, styles.center]} />
       {body ? <Text style={[styles.body, styles.center]}>{body}</Text> : null}
     </View>
   );
@@ -339,100 +335,103 @@ function Grid({ children, columns }: { children: ReactNode[]; columns: number })
   );
 }
 
-const DEEP_INK = '#142F35';
+// Frosted glass for the top bar and the floating labels, as in the design. Native platforms ignore
+// the blur and keep the translucent fill.
+const glass = { backgroundColor: 'rgba(255, 255, 255, 0.84)', backdropFilter: 'blur(14px)' } as const;
+const lift = '0px 18px 48px rgba(31, 49, 48, 0.10)';
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: supporting.white },
+  page: { flex: 1, backgroundColor: supporting.pageWash },
   fill: { flex: 1 },
   center: { textAlign: 'center' },
-  container: { width: '100%', maxWidth: 1260, alignSelf: 'center', paddingHorizontal: 24 },
-  top: { backgroundColor: supporting.white, borderBottomWidth: 1, borderBottomColor: '#E8EEEB', zIndex: 2 },
+  container: { width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 24 },
+  top: { ...glass, borderBottomWidth: 1, borderBottomColor: supporting.line, zIndex: 2 },
   topInner: { minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  navLinks: { flexDirection: 'row', gap: 8 },
-  navLink: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8 },
-  navText: { fontSize: 13, fontWeight: '600', color: supporting.ink },
+  navLinks: { flexDirection: 'row', gap: 6 },
+  navLink: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  navText: { fontSize: 14, fontWeight: '500', color: supporting.ink },
   actions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  hero: { paddingTop: 48, paddingBottom: 60, gap: 32 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 48, paddingTop: 65, paddingBottom: 75 },
-  heroCopy: { flex: 1, gap: 20 },
-  h1: { fontSize: 64, lineHeight: 70, fontWeight: '800', letterSpacing: -3, color: DEEP_INK },
-  h1Tablet: { fontSize: 48, lineHeight: 54, letterSpacing: -2 },
-  h1Phone: { fontSize: 40, lineHeight: 46, letterSpacing: -1.6 },
-  h1Accent: { color: palette.teal },
-  lead: { fontSize: 16, lineHeight: 29, color: supporting.mutedText, maxWidth: 550 },
+  hero: { paddingTop: 48, paddingBottom: 64, gap: 32 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 56, paddingTop: 72, paddingBottom: 88 },
+  heroCopy: { flex: 1, gap: 22 },
+  h1: { ...serif, fontSize: 68, lineHeight: 74, letterSpacing: -1.2, color: palette.deepTeal },
+  h1Tablet: { fontSize: 50, lineHeight: 56, letterSpacing: -0.8 },
+  h1Phone: { fontSize: 40, lineHeight: 46, letterSpacing: -0.5 },
+  h1Accent: { fontStyle: 'italic', color: supporting.mutedText },
+  lead: { fontSize: 17, lineHeight: 29, color: supporting.mutedText, maxWidth: 560 },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  benefits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 19, rowGap: 11 },
-  benefit: { fontSize: 12, color: supporting.navText },
-  tick: { color: supporting.success, fontWeight: '800' },
+  benefits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 11 },
+  benefit: { fontSize: 13, color: supporting.ink },
+  tick: { color: accent.peachDeep, fontWeight: '700' },
   heroArt: { position: 'relative' },
   heroArtWide: { flex: 1.1 },
-  heroImage: { width: '100%', height: 510, borderRadius: 24, boxShadow: '0px 18px 48px rgba(21, 60, 70, 0.09)' },
+  heroImage: { width: '100%', height: 520, borderRadius: 18, boxShadow: lift },
   heroImagePhone: { height: 330 },
-  floatLabel: { position: 'absolute', bottom: 23, left: -17, paddingVertical: 15, paddingHorizontal: 19, borderRadius: 13, backgroundColor: supporting.white, boxShadow: '0px 12px 35px rgba(21, 60, 70, 0.14)' },
+  floatLabel: { position: 'absolute', bottom: 24, left: -20, paddingVertical: 16, paddingHorizontal: 20, borderRadius: 14, ...glass, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.7)', boxShadow: lift },
   floatLabelPhone: { left: 12 },
-  floatText: { fontSize: 11, color: supporting.mutedText },
-  floatValue: { fontSize: 23, fontWeight: '800', color: palette.teal, marginTop: 4 },
-  trust: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: supporting.line, paddingVertical: 21 },
+  floatText: { fontSize: 12, color: supporting.mutedText },
+  floatValue: { ...serif, fontSize: 26, color: palette.deepTeal, marginTop: 2 },
+  trust: { backgroundColor: palette.deepTeal, paddingVertical: 22 },
   trustInner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  trustTitle: { fontSize: 12, fontWeight: '700', color: palette.deepTeal, marginRight: 12 },
-  trustChip: { fontSize: 12, color: supporting.mutedText, paddingHorizontal: 11, paddingVertical: 5, backgroundColor: '#F3F8F5', borderRadius: 100, overflow: 'hidden' },
-  section: { paddingVertical: 87 },
-  sectionPhone: { paddingVertical: 62 },
-  soft: { backgroundColor: supporting.pageWash },
-  sectionHeading: { maxWidth: 670, alignSelf: 'center', alignItems: 'center', gap: 16, marginBottom: 31 },
-  h2: { fontSize: 40, lineHeight: 46, fontWeight: '800', letterSpacing: -1.6, color: palette.deepTeal, textAlign: 'center' },
+  trustTitle: { ...serif, fontSize: 18, color: supporting.onDark, marginRight: 12 },
+  trustChip: { fontSize: 12, color: supporting.onDark, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: supporting.darkLine, borderRadius: 999, overflow: 'hidden' },
+  section: { paddingVertical: 96 },
+  sectionPhone: { paddingVertical: 64 },
+  soft: { backgroundColor: supporting.white },
+  sectionHeading: { maxWidth: 680, alignSelf: 'center', alignItems: 'center', gap: 16, marginBottom: 36 },
+  h2: { ...serif, fontSize: 44, lineHeight: 50, letterSpacing: -0.6, color: palette.deepTeal, textAlign: 'center' },
   h2Left: { textAlign: 'left' },
-  body: { fontSize: 14, lineHeight: 25, color: supporting.mutedText },
+  body: { fontSize: 15, lineHeight: 26, color: supporting.mutedText },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -8 },
-  industry: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line, borderRadius: 17, overflow: 'hidden', boxShadow: '0px 6px 20px rgba(21, 60, 70, 0.03)' },
-  industryImage: { width: '100%', height: 175, backgroundColor: palette.softMint },
+  industry: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line, borderRadius: 14, overflow: 'hidden', boxShadow: '0px 8px 24px rgba(31, 49, 48, 0.05)' },
+  industryImage: { width: '100%', height: 180, backgroundColor: palette.softMint },
   industryImagePhone: { height: 125 },
-  industryCopy: { paddingTop: 18, paddingHorizontal: 19, paddingBottom: 22, gap: 8 },
-  industryCopyPhone: { padding: 13 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: palette.deepTeal },
-  cardTitlePhone: { fontSize: 14 },
-  cardBody: { fontSize: 12, lineHeight: 21, color: supporting.mutedText },
-  feature: { flex: 1, paddingVertical: 26, paddingHorizontal: 22, borderWidth: 1, borderColor: supporting.line, borderRadius: 16, backgroundColor: supporting.white, gap: 9 },
-  featurePhone: { paddingVertical: 19, paddingHorizontal: 15 },
-  featureIcon: { width: 49, height: 49, borderRadius: 13, backgroundColor: supporting.eyebrowWash, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  industryCopy: { paddingTop: 20, paddingHorizontal: 20, paddingBottom: 24, gap: 8 },
+  industryCopyPhone: { padding: 14 },
+  cardTitle: { ...serif, fontSize: 21, color: palette.deepTeal },
+  cardTitlePhone: { fontSize: 17 },
+  cardBody: { fontSize: 13, lineHeight: 22, color: supporting.mutedText },
+  feature: { flex: 1, paddingVertical: 28, paddingHorizontal: 24, borderWidth: 1, borderColor: supporting.line, borderRadius: 14, backgroundColor: supporting.white, gap: 10 },
+  featurePhone: { paddingVertical: 20, paddingHorizontal: 16 },
+  featureIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.mutedCoral, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   split: { gap: 30 },
-  splitRow: { flexDirection: 'row', alignItems: 'center', gap: 75 },
-  splitHalf: { flex: 1, gap: 17 },
-  growthImage: { width: '100%', aspectRatio: 1.3, borderRadius: 24, backgroundColor: '#EEF6F1' },
-  checks: { gap: 17, marginTop: 7 },
+  splitRow: { flexDirection: 'row', alignItems: 'center', gap: 80 },
+  splitHalf: { flex: 1, gap: 18 },
+  growthImage: { width: '100%', aspectRatio: 1.3, borderRadius: 18, backgroundColor: palette.softMint },
+  checks: { gap: 16, marginTop: 8 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  checkDot: { width: 23, height: 23, borderRadius: 12, backgroundColor: '#E4F3EB', alignItems: 'center', justifyContent: 'center' },
-  checkMark: { color: palette.teal, fontWeight: '800', fontSize: 12 },
-  checkText: { flex: 1, fontSize: 13, color: '#375459' },
+  checkDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: palette.mutedCoral, alignItems: 'center', justifyContent: 'center' },
+  checkMark: { color: palette.deepTeal, fontWeight: '700', fontSize: 12 },
+  checkText: { flex: 1, fontSize: 14, color: supporting.ink },
   steps: { gap: 0 },
   stepsRow: { flexDirection: 'row', gap: 24 },
-  step: { flex: 1, padding: 28, alignItems: 'center', gap: 10 },
-  stepNumber: { width: 52, height: 52, borderRadius: 26, backgroundColor: palette.softMint, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  stepNumberText: { fontSize: 19, fontWeight: '800', color: palette.teal },
-  stepTitle: { fontSize: 19, fontWeight: '700', color: supporting.ink },
-  preview: { borderRadius: 24, padding: 43, gap: 35 },
+  step: { flex: 1, padding: 28, alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: supporting.line },
+  stepNumber: { marginBottom: 6 },
+  stepNumberText: { ...serif, fontSize: 56, lineHeight: 60, color: accent.peachDeep },
+  stepTitle: { ...serif, fontSize: 24, color: palette.deepTeal },
+  preview: { borderRadius: 18, padding: 44, gap: 36 },
   previewRow: { flexDirection: 'row', alignItems: 'center' },
-  previewPhone: { padding: 25 },
+  previewPhone: { padding: 24 },
   previewCopy: { flex: 0.8, gap: 16 },
-  onDark: { color: supporting.white },
-  previewBody: { color: '#D1E5DF', fontSize: 13, lineHeight: 23 },
-  dashboard: { flex: 1.2, backgroundColor: supporting.pageWash, borderRadius: 14, padding: 18, boxShadow: '0px 18px 45px rgba(11, 41, 49, 0.25)' },
+  onDark: { color: supporting.onDark },
+  previewBody: { color: supporting.onDarkMuted, fontSize: 14, lineHeight: 24 },
+  dashboard: { flex: 1.2, backgroundColor: supporting.pageWash, borderRadius: 14, padding: 18, boxShadow: '0px 18px 45px rgba(0, 0, 0, 0.25)' },
   dashTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
-  dashTitle: { fontSize: 14, fontWeight: '800', color: palette.deepTeal },
+  dashTitle: { ...serif, fontSize: 18, color: palette.deepTeal },
   dashSmall: { fontSize: 10, color: supporting.mutedText },
   kpis: { flexDirection: 'row', gap: 9 },
-  kpi: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: '#E4ECE7', borderRadius: 9, padding: 13 },
-  kpiLabel: { fontSize: 10, color: supporting.mutedText },
-  kpiValue: { fontSize: 19, fontWeight: '800', color: palette.deepTeal, marginTop: 6 },
-  kpiValuePhone: { fontSize: 15 },
+  kpi: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line, borderRadius: 10, padding: 13 },
+  kpiLabel: { fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: supporting.mutedText },
+  kpiValue: { ...serif, fontSize: 22, color: palette.deepTeal, marginTop: 6 },
+  kpiValuePhone: { fontSize: 16 },
   chart: { height: 150, marginTop: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: 10, borderBottomWidth: 1, borderBottomColor: supporting.axisLine },
   chartLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: supporting.gridLine },
-  chartBar: { width: 27, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  chartBar: { width: 27, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   dashNote: { color: supporting.mutedText, fontSize: 10, marginTop: 11 },
-  cta: { borderRadius: 23, backgroundColor: palette.deepTeal, paddingVertical: 30, paddingHorizontal: 30, gap: 22 },
-  ctaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 44, paddingHorizontal: 50, gap: 25 },
-  ctaTitle: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1, color: supporting.white, marginBottom: 9 },
-  ctaBody: { fontSize: 13, color: '#D0E5DF' },
+  cta: { borderRadius: 18, backgroundColor: palette.deepTeal, paddingVertical: 32, paddingHorizontal: 30, gap: 22 },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 48, paddingHorizontal: 52, gap: 25 },
+  ctaTitle: { ...serif, fontSize: 38, lineHeight: 44, letterSpacing: -0.4, color: supporting.onDark, marginBottom: 9 },
+  ctaBody: { fontSize: 14, color: supporting.onDarkMuted },
   footer: { borderTopWidth: 1, borderTopColor: supporting.line, paddingVertical: 34 },
   footerInner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 20 },
   footerPhone: { flexDirection: 'column', alignItems: 'flex-start' },

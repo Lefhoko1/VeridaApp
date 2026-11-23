@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet,
 import { Surface, Text } from 'react-native-paper';
 import Animated from 'react-native-reanimated';
 
+import { serif } from '../theme/fonts';
 import { palette, supporting } from '../theme/palette';
 import { contentMaxWidth, radius, shadows, spacing } from '../theme/theme';
 import { entrance } from './motion';
@@ -88,7 +89,7 @@ export function SectionHeader({ title, description, action }: { title: string; d
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.fill}>
-        <Text variant="titleMedium" style={styles.sectionTitle} accessibilityRole="header">
+        <Text style={styles.sectionTitle} accessibilityRole="header">
           {title}
         </Text>
         {description ? (
@@ -110,11 +111,12 @@ export function Stack({ children, gap = spacing.md }: { children: ReactNode; gap
   return <View style={{ gap }}>{children}</View>;
 }
 
-// A short uppercase label above a heading, drawn as a soft pill as in the updated design.
+// A short label above a heading: a peach dot and small spaced capitals, as in the design.
 export function Kicker({ children, inverse = false }: { children: string; inverse?: boolean }) {
   return (
-    <View style={[styles.kickerPill, inverse && styles.kickerPillInverse]}>
-      <Text style={[styles.kicker, inverse && styles.kickerInverse]}>{children.toUpperCase()}</Text>
+    <View style={styles.kickerRow}>
+      <View style={styles.kickerDot} />
+      <Text style={[styles.kicker, inverse && styles.kickerInverse]}>{children.replace(/^✦\s*/, '').toUpperCase()}</Text>
     </View>
   );
 }
@@ -138,27 +140,28 @@ const styles = StyleSheet.create({
   formContent: { maxWidth: 820, alignSelf: 'flex-start' },
   split: { flexDirection: 'row' },
   splitPicture: { flex: 1.1, maxWidth: 720, padding: 28 },
-  splitPictureCard: { flex: 1, borderRadius: 24, overflow: 'hidden', boxShadow: '0px 18px 48px rgba(21, 60, 70, 0.09)' },
+  splitPictureCard: { flex: 1, borderRadius: radius.lg, overflow: 'hidden', ...shadows.raised },
   splitScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xxl },
   splitContent: { maxWidth: 480, flexGrow: 0 },
   fill: { flex: 1 },
+  // A crisp card: white, a hairline edge and only a breath of shadow.
   panel: {
     backgroundColor: supporting.white,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    borderWidth: 1,
     borderColor: supporting.line,
-    padding: spacing.lg,
+    padding: spacing.lg + 2,
     gap: spacing.md,
     ...shadows.soft,
   },
   panelMint: { backgroundColor: supporting.mintWash, borderColor: supporting.mintBorder },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  sectionTitle: { color: palette.deepTeal },
+  sectionTitle: { ...serif, color: palette.deepTeal, fontSize: 21, lineHeight: 26, letterSpacing: -0.2 },
   muted: { color: supporting.mutedText },
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },
-  kickerPill: { alignSelf: 'flex-start', backgroundColor: supporting.eyebrowWash, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 6 },
-  kickerPillInverse: { backgroundColor: 'rgba(255, 255, 255, 0.12)' },
-  kicker: { fontSize: 11, lineHeight: 14, fontWeight: '800', letterSpacing: 0.4, color: supporting.eyebrowText },
-  kickerInverse: { color: palette.softMint },
+  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  kickerDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.mutedCoral },
+  kicker: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 1.6, color: supporting.mutedText },
+  kickerInverse: { color: palette.mutedCoral },
 });

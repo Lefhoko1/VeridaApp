@@ -3,13 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { FONT_FAMILY } from '../theme/fonts';
+import { FONT_FAMILY, SERIF_FAMILY } from '../theme/fonts';
 import { palette, supporting } from '../theme/palette';
 import { radius, shadows } from '../theme/theme';
 
 const PILL = { width: 52, height: 30 };
 
-// A tab's icon, with a mint pill that grows behind it when the tab is selected.
+// A tab's icon, with a peach pill that grows behind it when the tab is selected.
 export function TabIcon({ icon, activeIcon, color, focused, size = 22 }: { icon: string; activeIcon: string; color: string; focused: boolean; size?: number }) {
   const progress = useSharedValue(focused ? 1 : 0);
   useEffect(() => {
@@ -24,12 +24,12 @@ export function TabIcon({ icon, activeIcon, color, focused, size = 22 }: { icon:
   );
 }
 
-const headerTitleStyle = { fontFamily: FONT_FAMILY, fontWeight: '700', fontSize: 17 } as const;
+const headerTitleStyle = { fontFamily: SERIF_FAMILY, fontWeight: '400', fontSize: 20 } as const;
 
-// Shared by every stack: a white header with deep teal text, matching the light sidebar of the
-// updated design. The tabs add a fine line under it through HeaderBackdrop.
+// Shared by every stack: an ivory header with an evergreen serif title, sitting on the same wash as
+// the page so content flows up into it. The tabs add a fine line under it through HeaderBackdrop.
 export const brandHeader = {
-  headerStyle: { backgroundColor: supporting.white },
+  headerStyle: { backgroundColor: supporting.pageWash },
   headerTintColor: palette.deepTeal,
   headerTitleStyle,
   headerShadowVisible: false,
@@ -38,7 +38,7 @@ export const brandHeader = {
 export const tabBarOptions = {
   tabBarActiveTintColor: palette.deepTeal,
   tabBarInactiveTintColor: supporting.mutedText,
-  tabBarLabelStyle: { fontFamily: FONT_FAMILY, fontSize: 11, fontWeight: '600' },
+  tabBarLabelStyle: { fontFamily: FONT_FAMILY, fontSize: 11, fontWeight: '600', letterSpacing: 0.2 },
   animation: 'fade',
 } as const;
 
@@ -46,5 +46,5 @@ export const tabBarSurface = { backgroundColor: supporting.white, borderTopColor
 
 const styles = StyleSheet.create({
   tab: { width: PILL.width, height: PILL.height, alignItems: 'center', justifyContent: 'center' },
-  pill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.softMint, borderRadius: radius.lg },
+  pill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.mutedCoral, borderRadius: radius.pill },
 });

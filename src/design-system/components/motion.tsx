@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -45,17 +45,21 @@ export function Reveal({ children, index = 0, style }: { children: ReactNode; in
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type PressableScaleProps = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> };
+type PressableScaleProps = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; lift?: boolean };
 
-// A gentle press response for tappable surfaces. Paper's own controls keep their ripple.
-export function PressableScale({ style, children, disabled, onPressIn, onPressOut, ...props }: PressableScaleProps) {
+// A gentle press response for tappable surfaces, and on the website a small lift under the
+// pointer, as cards do in the design. Paper's own controls keep their ripple.
+export function PressableScale({ style, children, disabled, onPressIn, onPressOut, lift = false, ...props }: PressableScaleProps) {
   const scale = useSharedValue(1);
-  const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const raise = useSharedValue(0);
+  const pressed = useAnimatedStyle(() => ({ transform: [{ translateY: raise.value * -3 }, { scale: scale.value }] }));
   return (
     <AnimatedPressable
       {...props}
       disabled={disabled}
       style={[style, pressed]}
+      onHoverIn={lift && !disabled ? () => raise.set(withTiming(1, { duration: motion.fast, easing: EASE_OUT })) : undefined}
+      onHoverOut={lift ? () => raise.set(withTiming(0, { duration: motion.fast, easing: EASE_OUT })) : undefined}
       onPressIn={(event) => {
         scale.set(withSpring(0.975, { damping: 20, stiffness: 320 }));
         onPressIn?.(event);
@@ -67,6 +71,68 @@ export function PressableScale({ style, children, disabled, onPressIn, onPressOu
     >
       {children}
     </AnimatedPressable>
+  );
+}
+
+// A headline that rises into place word by word, as in the design. Read as one heading.
+export function TextReveal({ text, style, delay = 0, header = true }: { text: string; style?: StyleProp<TextStyle>; delay?: number; header?: boolean }) {
+  const reduced = useReducedMotion();
+  if (reduced) {
+    return (
+      <Text style={style} accessibilityRole={header ? 'header' : undefined}>
+        {text}
+      </Text>
+    );
+  }
+  const words = text.split(' ');
+  return (
+    <View style={styles.words} accessible accessibilityRole={header ? 'header' : undefined} accessibilityLabel={text}>
+      {words.map((word, index) => (
+        <Animated.Text
+          key={`${word}-${index}`}
+          entering={FadeInDown.duration(motion.slow).delay(delay + Math.min(index, 14) * 45)}
+          style={style}
+          importantForAccessibility="no-hide-descendants"
+        >
+          {index < words.length - 1 ? `${word} ` : word}
+        </Animated.Text>
+      ))}
+    </View>
+  );
+}
+
+const NUMBER = /^(.*?)(-?[\d,]*\.?\d+)(.*)$/;
+
+// A figure that counts up to its value when it first appears, as the design's statistics do.
+// Only the digits move: a currency sign, unit or percent stays put. Screen readers get the value.
+export function CountUp({ value, style, numberOfLines, adjustsFontSizeToFit }: { value: string; style?: StyleProp<TextStyle>; numberOfLines?: number; adjustsFontSizeToFit?: boolean }) {
+  const reduced = useReducedMotion();
+  const match = NUMBER.exec(value);
+  const animate = !reduced && Boolean(match);
+  const [shown, setShown] = useState('');
+  useEffect(() => {
+    const parts = NUMBER.exec(value);
+    if (reduced || !parts) return;
+    const [, prefix, digits = '0', suffix] = parts;
+    const target = Number(digits.replace(/,/g, ''));
+    const decimals = digits.includes('.') ? (digits.split('.')[1]?.length ?? 0) : 0;
+    const grouped = digits.includes(',');
+    const started = Date.now();
+    let frame = 0;
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - started) / (motion.slow + 380));
+      const eased = 1 - (1 - t) ** 3;
+      const current = (target * eased).toLocaleString('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: grouped });
+      setShown(`${prefix}${current}${suffix}`);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, reduced]);
+  return (
+    <Text style={style} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} accessibilityLabel={value}>
+      {!animate ? value : shown || `${match?.[1] ?? ''}0${match?.[3] ?? ''}`}
+    </Text>
   );
 }
 
@@ -141,4 +207,5 @@ const styles = StyleSheet.create({
   skeleton: { backgroundColor: palette.softMint, borderRadius: radius.sm },
   dots: { flexDirection: 'row', gap: spacing.xs + 2, paddingVertical: spacing.xs },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.teal },
+  words: { flexDirection: 'row', flexWrap: 'wrap' },
 });

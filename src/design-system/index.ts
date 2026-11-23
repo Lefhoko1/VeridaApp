@@ -16,7 +16,7 @@ export {
   type SelectOption,
 } from './components/forms';
 export { Kicker, Panel, Row, Screen, SectionHeader, Stack } from './components/layout';
-export { Breathe, GrowBar, PressableScale, Reveal, Skeleton, TypingDots, entrance, motion } from './components/motion';
+export { Breathe, CountUp, GrowBar, PressableScale, Reveal, Skeleton, TextReveal, TypingDots, entrance, motion } from './components/motion';
 export { TabIcon, brandHeader, tabBarOptions, tabBarSurface } from './components/navigation';
 export { WIDE_MIN_WIDTH, pageMaxWidth, useInShell, useWideLayout } from './components/responsive';
 export { CardGrid, Columns, DataTable, FieldGrid, type TableColumn } from './components/webLayout';
@@ -24,6 +24,6 @@ export { PageHeader, WebShell, type ShellNavItem, type ShellNavSection } from '.
 export { PermissionChecklist, type PermissionRow } from './components/permissions';
 export { EmptyState, ErrorView, LoadingView, Notice, StatusPill, type StatusTone } from './components/status';
 export { FeedbackProvider, useFeedback } from './feedback/FeedbackProvider';
-export { useBrandFonts } from './theme/fonts';
-export { palette, supporting } from './theme/palette';
+export { serif, useBrandFonts } from './theme/fonts';
+export { accent, palette, supporting } from './theme/palette';
 export { gradients, radius, shadows, spacing, veridaTheme } from './theme/theme';

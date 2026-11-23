@@ -176,13 +176,15 @@ A business has a main type (`industry_code`) and any number of others (`addition
 
 ## Look and motion
 
-Everything visual lives in `src/design-system`, so a view asks for a `HeroCard` or an `EmptyState` and never draws its own gradient or animation. The aim is calm: one typeface, one soft shadow, the five palette colours, and a picture only where it helps.
+Everything visual lives in `src/design-system`, so a view asks for a `HeroCard` or an `EmptyState` and never draws its own gradient or animation. The look is an editorial one: an evergreen and ivory palette with a peach accent, serif headlines over a clean sans-serif, hairline cards, pill buttons, and large figures. Token names in `theme/palette.ts` stayed the same when the values changed, so a screen picks up the look without being edited.
 
-- **Type:** Inter, loaded as one family with five weights in `theme/fonts.ts`, so `fontWeight` picks the face. If it fails to load, the app carries on with the system font.
+- **Colour:** evergreen (`deepTeal` #1F3130, `teal` #354C4C), ivory pages (`warmIvory`), soft grey-green (`softMint`), and peach (`mutedCoral` #F8D0B3), with `accent.sun` and `accent.peachDeep` used sparingly. `theme/palette.test.ts` checks every text and background pair against WCAG AA, so add a pair there when you introduce one.
+- **Type:** DM Serif Display for headlines and big figures (`serif`, and Paper's display, headline and titleLarge variants), and DM Sans for everything else, both loaded in `theme/fonts.ts`. The serif has one weight, so never make it bold. If the fonts fail to load, the app carries on with the system font.
+- **Surfaces:** white panels with a hairline border and a faint evergreen shadow. The first metric card and the `HeroCard` are dark evergreen feature cards. Buttons on a dark card turn peach, and floating labels are frosted glass. On the website the sidebar is dark evergreen with a peach bar on the current page.
 - **Pictures:** original artwork in `assets/illustrations` and `assets/scenes`, drawn from the SVG sources in `assets/source`. `IllustrationName` and `SceneName` list what exists. Pictures are decorative unless given a label, so screen readers skip them, and text on a picture sits on a dark wash that keeps it readable.
-- **Motion:** `components/motion.tsx`, using Reanimated. Content arrives with `entrance()`, values grow into place, and tappable surfaces respond to a press. Animations last half a second at most, apart from the loading pulse and the sign-in picture's slow drift. All of it follows the device's reduced motion setting, and any new loop must check `useReducedMotion` itself.
+- **Motion:** `components/motion.tsx`, using Reanimated. Content arrives with `entrance()`. Headlines rise in word by word with `TextReveal`, figures count up with `CountUp`, values grow into place, and tappable surfaces respond to a press or lift on hover. Animations last half a second at most, apart from the loading pulse and the sign-in picture's slow drift. All of it follows the device's reduced motion setting, and any new loop must check `useReducedMotion` itself.
 - **Buttons:** views import `Button` from the design system rather than Paper, for a consistent touch target.
-- **Headers:** tabs use a gradient. Stack screens use the solid brand colour, because a native header would have to become transparent, with its content moved beneath it, to show one.
+- **Headers:** stack and tab headers are ivory, the colour of the page, with a serif title and a fine line beneath. The selected tab sits on a peach pill.
 
 ### The website on a wide window
 
