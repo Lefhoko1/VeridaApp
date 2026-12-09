@@ -3,11 +3,32 @@ import { StyleSheet, View } from 'react-native';
 import { Dialog, Divider, List, Portal, Searchbar, Text } from 'react-native-paper';
 
 import { formatDate, formatQuantity } from '@/core/format/format';
-import { MultiSelectField, Thumbnail, Button, DataTable, EmptyState, ErrorView, LoadingView, Panel, Row, Screen, SelectField, StatusPill, palette, spacing, supporting, useWideLayout } from '@/design-system';
+import {
+  MultiSelectField,
+  Thumbnail,
+  Button,
+  DataTable,
+  EmptyState,
+  ErrorView,
+  LabelValue,
+  LoadingView,
+  Pagination,
+  Panel,
+  Row,
+  Screen,
+  SelectField,
+  SidePanel,
+  StatusPill,
+  palette,
+  radius,
+  spacing,
+  supporting,
+  useWideLayout,
+} from '@/design-system';
 
 import { DATE_RANGE_OPTIONS } from '@/core/time/dateRange';
 
-import { useAllRecordsViewModel } from '../viewmodels/useAllRecordsViewModel';
+import { useAllRecordsViewModel, type FeedRow } from '../viewmodels/useAllRecordsViewModel';
 import { useExpenseListViewModel } from '../viewmodels/useExpenseViewModels';
 import { usePaymentListViewModel } from '../viewmodels/usePaymentViewModels';
 import { useProductListViewModel } from '../viewmodels/useProductViewModels';
@@ -37,12 +58,14 @@ function ListShell({ searchPlaceholder, search, onSearch, actions, loading, erro
     // The website: search, filters and actions on one toolbar, then a table that brings its own frame.
     return (
       <Screen>
-        {header ? <View style={styles.segment}>{header}</View> : null}
-        <View style={styles.toolbar}>
-          <Searchbar placeholder={searchPlaceholder} value={search} onChangeText={onSearch} style={[styles.search, styles.toolbarSearch]} inputStyle={styles.searchInput} />
-          {filters ? <View style={styles.toolbarFilters}>{filters}</View> : null}
-          <Row gap={spacing.sm}>{actions}</Row>
-        </View>
+        <Panel style={styles.filterCard}>
+          {header}
+          <View style={styles.toolbar}>
+            <Searchbar placeholder={searchPlaceholder} value={search} onChangeText={onSearch} style={[styles.search, styles.toolbarSearch]} inputStyle={styles.searchInput} />
+            {filters ? <View style={styles.toolbarFilters}>{filters}</View> : null}
+            <Row gap={spacing.sm}>{actions}</Row>
+          </View>
+        </Panel>
         {loading ? <LoadingView /> : error ? <ErrorView message={error} onRetry={onRetry} /> : isEmpty ? empty : children}
       </Screen>
     );
@@ -277,22 +300,34 @@ export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
       }
     >
       {wide ? (
-        <DataTable
-          rows={vm.rows}
-          rowKey={(row) => row.key}
-          onRowPress={(row) => onOpen(row.type, row.id)}
-          rowLabel={(row) => `${row.typeLabel}: ${row.title}, ${row.figure}`}
-          isMuted={(row) => row.voided}
-          columns={[
-            { key: 'date', title: 'Date', render: (row) => formatDate(row.occurredOn), flex: 1 },
-            { key: 'type', title: 'Type', render: (row) => row.typeLabel, flex: 0.8 },
-            { key: 'title', title: 'Record', render: (row) => row.title, flex: 2 },
-            { key: 'category', title: 'Category', render: (row) => row.category, flex: 1.4 },
-            { key: 'status', title: 'Status', render: (row) => (row.voided ? voidedPill : row.status ? <StatusPill label={row.status} tone="neutral" /> : null), flex: 1.1 },
-            // REC-07: money for sales and expenses, a quantity for activities.
-            { key: 'figure', title: 'Amount or quantity', render: (row) => <Text style={[styles.amount, row.voided && styles.voided]}>{row.figure}</Text>, align: 'right', flex: 1.2 },
-          ]}
-        />
+        // The website: a page of the table, and the chosen record in a panel beside it.
+        <View style={styles.tableRow}>
+          <View style={styles.tableColumn}>
+            <DataTable
+              rows={vm.pageRows}
+              rowKey={(row) => row.key}
+              selectedKey={vm.selected?.key ?? null}
+              onRowPress={(row) => vm.select(vm.selected?.key === row.key ? null : row.key)}
+              rowLabel={(row) => `${row.typeLabel}: ${row.title}, ${row.figure}`}
+              isMuted={(row) => row.voided}
+              columns={[
+                { key: 'date', title: 'Date', render: (row) => formatDate(row.occurredOn), flex: 1 },
+                { key: 'title', title: 'Record', render: (row) => <Text style={[styles.cellStrong, row.voided && styles.voided]}>{row.title}</Text>, flex: 2 },
+                { key: 'type', title: 'Type', render: (row) => row.typeLabel, flex: 0.8 },
+                { key: 'category', title: 'Category', render: (row) => row.category, flex: 1.4 },
+                { key: 'status', title: 'Status', render: (row) => <RowStatus row={row} />, flex: 1.1 },
+                // REC-07: money for sales and expenses, a quantity for activities.
+                { key: 'figure', title: 'Amount or quantity', render: (row) => <Text style={[styles.amount, row.voided && styles.voided]}>{row.figure}</Text>, align: 'right', flex: 1.2 },
+              ]}
+            />
+            <Pagination pager={vm.pager} />
+          </View>
+          {vm.selected ? (
+            <View style={styles.panelColumn}>
+              <RecordPanel row={vm.selected} onClose={() => vm.select(null)} onOpen={() => vm.selected && onOpen(vm.selected.type, vm.selected.id)} />
+            </View>
+          ) : null}
+        </View>
       ) : (
         vm.rows.map((row, index) => (
           <View key={row.key}>
@@ -313,6 +348,61 @@ export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
         onAdd(type);
       }} />
     </ListShell>
+  );
+}
+
+function RowStatus({ row }: { row: FeedRow }) {
+  if (row.voided) return voidedPill;
+  if (!row.status) return null;
+  if (row.type === 'activity') return <StatusPill label={row.status} tone="neutral" />;
+  return <PaymentPill label={row.status} />;
+}
+
+const MONEY_LABELS = {
+  sale: { total: 'Sale total', paid: 'Received' },
+  expense: { total: 'Expense total', paid: 'Paid' },
+} as const;
+
+// The website: a record's summary beside the table, with the way to its full page.
+function RecordPanel({ row, onClose, onOpen }: { row: FeedRow; onClose: () => void; onOpen: () => void }) {
+  return (
+    <SidePanel
+      kicker={`${row.typeLabel} · ${formatDate(row.occurredOn)}`}
+      title={row.title}
+      onClose={onClose}
+      badge={<RowStatus row={row} />}
+      actions={
+        <Button mode="contained" icon="open-in-new" onPress={onOpen}>
+          Open {row.typeLabel.toLowerCase()}
+        </Button>
+      }
+    >
+      {row.money && row.type !== 'activity' ? (
+        <View style={styles.tiles}>
+          <MoneyTile label={MONEY_LABELS[row.type].total} value={row.money.total} />
+          <MoneyTile label={MONEY_LABELS[row.type].paid} value={row.money.paid} />
+          <MoneyTile label="Refunded" value={row.money.refunded} />
+          <MoneyTile label="Outstanding" value={row.money.outstanding} />
+        </View>
+      ) : null}
+      <View style={styles.facts}>
+        <LabelValue half label="Category" value={row.category || '—'} />
+        <LabelValue half label="Date" value={formatDate(row.occurredOn)} />
+        <LabelValue half label={row.type === 'activity' ? 'Quantity' : 'Amount'} value={row.figure} />
+        <LabelValue half label="Type" value={row.typeLabel} />
+      </View>
+    </SidePanel>
+  );
+}
+
+function MoneyTile({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.tile}>
+      <Text variant="bodySmall" style={styles.tileLabel}>
+        {label}
+      </Text>
+      <Text style={styles.tileValue}>{value}</Text>
+    </View>
   );
 }
 
@@ -485,7 +575,15 @@ const styles = StyleSheet.create({
   rowEnd: { alignItems: 'flex-end', justifyContent: 'center', gap: spacing.xs },
   amount: { fontWeight: '700', color: palette.deepTeal },
   voided: { textDecorationLine: 'line-through', color: supporting.mutedText },
-  segment: { maxWidth: 440 },
+  filterCard: { gap: spacing.lg },
+  tableRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl },
+  tableColumn: { flex: 1, minWidth: 0 },
+  panelColumn: { width: 400, flexShrink: 0 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { flexGrow: 1, flexBasis: '45%', backgroundColor: palette.softMint, borderRadius: radius.xl, paddingVertical: 14, paddingHorizontal: 16 },
+  tileLabel: { color: supporting.mutedText },
+  tileValue: { fontSize: 20, fontWeight: '600', letterSpacing: -0.4, color: palette.deepTeal },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
   toolbarSearch: { flexGrow: 1, flexBasis: 260, height: 46 },
   toolbarFilters: { flexGrow: 1, flexBasis: 360 },

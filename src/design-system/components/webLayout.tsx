@@ -1,6 +1,8 @@
-import { Children, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, IconButton, Text } from 'react-native-paper';
+import { Icon, IconButton, Menu, Text } from 'react-native-paper';
+
+import { PAGE_SIZES, pageButtons, type Pager } from '@/core/lists/pagination';
 
 import { palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
@@ -78,20 +80,24 @@ type DataTableProps<T> = {
   rowLabel?: (row: T) => string;
   // Inside a panel the table drops its own border, so it is not a card within a card.
   embedded?: boolean;
+  // Rows that open beside the table rather than on a page of their own: the open one is tinted and
+  // there is no arrow at the row's end.
+  selectedKey?: string | null;
 };
 
 // A table for the website, in the prototype's style: small uppercase headings, a line between rows,
 // and a highlight under the pointer for rows that open.
-export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLabel, embedded = false }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLabel, embedded = false, selectedKey }: DataTableProps<T>) {
+  const chevron = onRowPress && selectedKey === undefined;
   return (
     <View style={embedded ? styles.embeddedTable : styles.table} role="table">
       <View style={[styles.tr, styles.thead]} role="row">
         {columns.map((column) => (
           <Text key={column.key} role="columnheader" style={[styles.th, { flex: column.flex ?? 1 }, column.align === 'right' && styles.right]}>
-            {column.title.toUpperCase()}
+            {column.title}
           </Text>
         ))}
-        {onRowPress ? <View style={styles.chevron} /> : null}
+        {chevron ? <View style={styles.chevron} /> : null}
       </View>
       {rows.map((row) => {
         const muted = isMuted?.(row) ?? false;
@@ -116,18 +122,22 @@ export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLa
             </View>
           );
         }
+        const selected = selectedKey !== undefined && selectedKey === rowKey(row);
         return (
           <Pressable
             key={rowKey(row)}
             role="row"
             accessibilityLabel={rowLabel?.(row)}
+            accessibilityState={selectedKey === undefined ? undefined : { selected }}
             onPress={() => onRowPress(row)}
-            style={(state) => [styles.tr, (state as { hovered?: boolean }).hovered && styles.hovered]}
+            style={(state) => [styles.tr, (state as { hovered?: boolean }).hovered && styles.hovered, selected && styles.selected]}
           >
             {cells}
-            <View style={styles.chevron}>
-              <Icon source="chevron-right" size={18} color={supporting.mutedText} />
-            </View>
+            {chevron ? (
+              <View style={styles.chevron}>
+                <Icon source="chevron-right" size={18} color={supporting.mutedText} />
+              </View>
+            ) : null}
           </Pressable>
         );
       })}
@@ -137,6 +147,8 @@ export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLa
 
 type SidePanelProps = {
   title: string;
+  // A line above the title, such as the kind of record and its date.
+  kicker?: string;
   onClose: () => void;
   children: ReactNode;
   // Shown under the title, such as a status pill.
@@ -148,15 +160,18 @@ type SidePanelProps = {
 // The detail of whatever is selected, docked beside the page rather than over it, as in the design.
 // It is for wide windows only and draws nothing on a narrow one, where a screen shows a dialog or a
 // page instead.
-export function SidePanel({ title, onClose, children, badge, actions }: SidePanelProps) {
+export function SidePanel({ title, kicker, onClose, children, badge, actions }: SidePanelProps) {
   const wide = useWideLayout();
   if (!wide) return null;
   return (
     <View style={styles.sidePanel} role="region" aria-label={title}>
       <View style={styles.sidePanelTop}>
-        <Text style={styles.sidePanelTitle} accessibilityRole="header">
-          {title}
-        </Text>
+        <View style={styles.sidePanelHeading}>
+          {kicker ? <Text style={styles.sidePanelKicker}>{kicker.toUpperCase()}</Text> : null}
+          <Text style={[styles.sidePanelTitle, kicker ? styles.sidePanelTitleLarge : null]} accessibilityRole="header">
+            {title}
+          </Text>
+        </View>
         <IconButton icon="close" size={20} iconColor={palette.deepTeal} onPress={onClose} accessibilityLabel="Close panel" style={styles.sidePanelClose} />
       </View>
       {badge ? <View style={styles.sidePanelBadge}>{badge}</View> : null}
@@ -166,7 +181,121 @@ export function SidePanel({ title, onClose, children, badge, actions }: SidePane
   );
 }
 
+type PaginationProps = {
+  pager: Pager;
+  // What the list holds, in the plural, for the count: "Showing 1–10 of 248 records".
+  noun?: string;
+};
+
+// The foot of a long table, as in the design: the count on the left, then rows per page and the page
+// buttons, the current one filled in the brand teal. Wide windows only; a phone shows the whole list.
+export function Pagination({ pager, noun = 'records' }: PaginationProps) {
+  const wide = useWideLayout();
+  const [choosing, setChoosing] = useState(false);
+  if (!wide || pager.total === 0) return null;
+  const { page, pageCount } = pager;
+  return (
+    <View style={styles.pager} role="navigation" aria-label="Pages">
+      <Text style={styles.pagerText}>{`Showing ${pager.from}–${pager.to} of ${pager.total} ${noun}`}</Text>
+      <View style={styles.pagerControls}>
+        <Text style={styles.pagerText}>Rows</Text>
+        <Menu
+          visible={choosing}
+          onDismiss={() => setChoosing(false)}
+          anchor={
+            <Pressable onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel={`Rows per page: ${pager.pageSize}`} style={styles.pageSize}>
+              <Text style={styles.pageLabel}>{pager.pageSize}</Text>
+              <Icon source="chevron-down" size={16} color={supporting.mutedText} />
+            </Pressable>
+          }
+        >
+          {PAGE_SIZES.map((size) => (
+            <Menu.Item
+              key={size}
+              title={String(size)}
+              onPress={() => {
+                setChoosing(false);
+                pager.setPageSize(size);
+              }}
+            />
+          ))}
+        </Menu>
+        <View style={styles.pageButtons}>
+          <PageButton label="‹" accessibilityLabel="Previous page" disabled={page <= 1} onPress={() => pager.setPage(page - 1)} />
+          {pageButtons(page, pageCount).map((item, index) =>
+            item === 'gap' ? (
+              <Text key={`gap-${index}`} style={[styles.pagerText, styles.pageGap]}>
+                …
+              </Text>
+            ) : (
+              <PageButton key={item} label={String(item)} accessibilityLabel={`Page ${item}`} current={item === page} onPress={() => pager.setPage(item)} />
+            ),
+          )}
+          <PageButton label="›" accessibilityLabel="Next page" disabled={page >= pageCount} onPress={() => pager.setPage(page + 1)} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function PageButton({ label, accessibilityLabel, onPress, current = false, disabled = false }: { label: string; accessibilityLabel: string; onPress: () => void; current?: boolean; disabled?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || current}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled, selected: current }}
+      aria-current={current ? 'page' : undefined}
+      style={(state) => [styles.pageButton, (state as { hovered?: boolean }).hovered && !disabled && !current && styles.hovered, current && styles.pageCurrent, disabled && styles.pageDisabled]}
+    >
+      <Text style={[styles.pageLabel, current && styles.pageLabelCurrent, disabled && styles.pagerText]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+type PillTabsProps<V extends string> = { options: { value: V; label: string }[]; value: V; onChange: (value: V) => void };
+
+// A row of pill-shaped tabs, as in the design's filters: the chosen one filled in the brand teal.
+export function PillTabs<V extends string>({ options, value, onChange }: PillTabsProps<V>) {
+  return (
+    <View style={styles.pills} role="tablist">
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => onChange(option.value)}
+            role="tab"
+            accessibilityState={{ selected: on }}
+            style={(state) => [styles.pill, (state as { hovered?: boolean }).hovered && !on && styles.pillHover, on && styles.pillOn]}
+          >
+            <Text style={[styles.pillLabel, on && styles.pillLabelOn]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  pager: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.lg, paddingHorizontal: spacing.lg },
+  pagerText: { fontSize: 14, color: supporting.mutedText },
+  pagerControls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  pageSize: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: supporting.line, backgroundColor: supporting.white },
+  pageButtons: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pageButton: { minWidth: 44, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: supporting.line, backgroundColor: supporting.white, alignItems: 'center', justifyContent: 'center' },
+  pageCurrent: { backgroundColor: palette.teal, borderColor: palette.teal },
+  pageDisabled: { backgroundColor: supporting.pageWash },
+  pageLabel: { fontSize: 14.5, color: supporting.ink },
+  pageLabelCurrent: { color: supporting.white, fontWeight: '600' },
+  pageGap: { paddingHorizontal: 4 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  pill: { minHeight: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: palette.softMint, justifyContent: 'center' },
+  pillHover: { backgroundColor: supporting.mintBorder },
+  pillOn: { backgroundColor: palette.teal },
+  pillLabel: { fontSize: 14.5, fontWeight: '500', color: supporting.ink },
+  pillLabelOn: { color: supporting.white, fontWeight: '600' },
   sidePanel: {
     backgroundColor: supporting.white,
     borderRadius: radius.lg,
@@ -176,7 +305,10 @@ const styles = StyleSheet.create({
     ...shadows.raised,
   },
   sidePanelTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
-  sidePanelTitle: { flex: 1, fontSize: 20, lineHeight: 26, fontWeight: '600', color: palette.deepTeal, paddingTop: 8 },
+  sidePanelHeading: { flex: 1, gap: 6, paddingTop: 8 },
+  sidePanelKicker: { fontSize: 12, fontWeight: '600', letterSpacing: 1.9, color: supporting.eyebrowText },
+  sidePanelTitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', color: palette.deepTeal },
+  sidePanelTitleLarge: { fontSize: 24, lineHeight: 28 },
   sidePanelClose: { margin: 0, width: 44, height: 44, borderRadius: radius.md, backgroundColor: palette.softMint },
   sidePanelBadge: { flexDirection: 'row', marginTop: spacing.xs },
   sidePanelBody: { gap: spacing.md, marginTop: spacing.md },
@@ -188,6 +320,7 @@ const styles = StyleSheet.create({
   cardGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   card: { flexGrow: 1, minWidth: 280 },
   table: {
+    padding: spacing.sm,
     backgroundColor: supporting.white,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
@@ -197,14 +330,15 @@ const styles = StyleSheet.create({
   },
   embeddedTable: { borderRadius: radius.md, overflow: 'hidden' },
   tr: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, borderBottomWidth: 1, borderBottomColor: supporting.line, minHeight: 52 },
-  thead: { minHeight: 40, backgroundColor: supporting.mintWash },
-  th: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, color: supporting.mutedText, paddingHorizontal: spacing.sm },
+  thead: { minHeight: 44, backgroundColor: supporting.mintWash, borderBottomWidth: 0, borderRadius: radius.md },
+  th: { fontSize: 12.5, fontWeight: '600', color: supporting.mutedText, paddingHorizontal: spacing.sm },
   td: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md, minWidth: 0, alignItems: 'flex-start' },
   tdRight: { alignItems: 'flex-end' },
-  cellText: { fontSize: 14, color: supporting.ink },
+  cellText: { fontSize: 14.5, color: supporting.ink },
   right: { textAlign: 'right' },
   muted: { color: supporting.mutedText, textDecorationLine: 'line-through' },
   // The page tone, as in the design. Not navHover, which is the dark teal of the navigation bar.
   hovered: { backgroundColor: supporting.pageWash },
+  selected: { backgroundColor: palette.softMint },
   chevron: { width: 24, alignItems: 'flex-end' },
 });

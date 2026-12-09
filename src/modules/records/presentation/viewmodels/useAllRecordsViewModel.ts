@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { errorMessage } from '@/core/errors/AppError';
 import { formatMoney, formatQuantity, todayIso } from '@/core/format/format';
+import { usePagination } from '@/core/lists/pagination';
 import { businessScope } from '@/core/query/queryClient';
 import { rangeStart, type DateRangeKey } from '@/core/time/dateRange';
 import { useActiveBusiness } from '@/modules/business';
@@ -24,6 +25,8 @@ export type FeedRow = {
   figure: string;
   status: string | null;
   voided: boolean;
+  // A sale's or expense's money, once its payments have loaded.
+  money: { total: string; paid: string; refunded: string; outstanding: string } | null;
 };
 
 // REC-01 to REC-07: sales, expenses and activities in one list, the default Records view, with one
@@ -65,6 +68,7 @@ export function useAllRecordsViewModel() {
         currency: sale.currency,
         voided: sale.status === 'voided',
         paymentStatus: balance ? paymentStatus(balance) : null,
+        balance,
         createdAt: sale.createdAt,
       };
     }),
@@ -80,6 +84,7 @@ export function useAllRecordsViewModel() {
         currency: expense.currency,
         voided: expense.status === 'voided',
         paymentStatus: balance ? paymentStatus(balance) : null,
+        balance,
         createdAt: expense.createdAt,
       };
     }),
@@ -114,7 +119,20 @@ export function useAllRecordsViewModel() {
         : formatMoney(item.amount, item.currency),
     status: item.type === 'activity' ? item.status : item.paymentStatus ? PAYMENT_STATUS_LABELS[item.type][item.paymentStatus] : null,
     voided: item.voided,
+    money:
+      item.type !== 'activity' && item.balance
+        ? {
+            total: formatMoney(item.balance.original, item.currency),
+            paid: formatMoney(item.balance.paid, item.currency),
+            refunded: formatMoney(item.balance.refunded, item.currency),
+            outstanding: formatMoney(item.balance.outstanding, item.currency),
+          }
+        : null,
   }));
+
+  // The website shows the list a page at a time, and the chosen record beside it.
+  const pager = usePagination(rows, JSON.stringify([types, search, categoryChoices, dateRange]));
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   // Category choices from every type shown, so one filter covers sales, expenses and activities.
   const categoryNames = new Set<string>();
@@ -133,6 +151,10 @@ export function useAllRecordsViewModel() {
     refresh: () => void queryClient.invalidateQueries({ queryKey: scope }),
     canCreate: can('records.create'),
     rows,
+    pageRows: pager.items,
+    pager,
+    selected: rows.find((row) => row.key === selectedKey) ?? null,
+    select: (key: string | null) => setSelectedKey(key),
     counts: {
       sales: rows.filter((row) => row.type === 'sale').length,
       expenses: rows.filter((row) => row.type === 'expense').length,

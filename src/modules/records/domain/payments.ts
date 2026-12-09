@@ -121,8 +121,8 @@ export type RecordType = 'sale' | 'expense' | 'activity';
 export const RECORD_TYPE_LABELS: Record<RecordType, string> = { sale: 'Sale', expense: 'Expense', activity: 'Activity' };
 
 export type FeedItem =
-  | { type: 'sale'; id: string; occurredOn: string; title: string; category: string; amount: number; currency: string; voided: boolean; paymentStatus: PaymentStatus | null; createdAt?: string }
-  | { type: 'expense'; id: string; occurredOn: string; title: string; category: string; amount: number; currency: string; voided: boolean; paymentStatus: PaymentStatus | null; createdAt?: string }
+  | { type: 'sale'; id: string; occurredOn: string; title: string; category: string; amount: number; currency: string; voided: boolean; paymentStatus: PaymentStatus | null; balance?: Balance; createdAt?: string }
+  | { type: 'expense'; id: string; occurredOn: string; title: string; category: string; amount: number; currency: string; voided: boolean; paymentStatus: PaymentStatus | null; balance?: Balance; createdAt?: string }
   // REC-07: an activity has a quantity and a status, never money.
   | { type: 'activity'; id: string; occurredOn: string; title: string; category: string; quantity: number | null; unit: string | null; status: string; voided: boolean; createdAt?: string };
 

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { Chip } from 'react-native-paper';
 
-import { useWideLayout } from '@/design-system';
+import { PillTabs, useWideLayout } from '@/design-system';
 import { ActivityList } from '@/modules/operations';
 import { AllRecordsList, ExpenseList, PaymentList, SalesList } from '@/modules/records';
 
@@ -40,11 +40,9 @@ export default function RecordsRoute() {
       {item.label}
     </Chip>
   ));
-  // On a wide window every tab is shown, wrapping if need be. On a phone the row scrolls sideways.
+  // On a wide window the tabs are the design's pills, wrapping if need be. On a phone the row scrolls sideways.
   const header = wide ? (
-    <View style={[styles.tabRow, styles.tabWrap]} accessibilityRole="tablist">
-      {chips}
-    </View>
+    <PillTabs options={TABS} value={tab} onChange={setTab} />
   ) : (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
       {chips}
@@ -84,5 +82,4 @@ export default function RecordsRoute() {
 const styles = StyleSheet.create({
   tabs: { flexGrow: 0, flexShrink: 0 },
   tabRow: { flexDirection: 'row', gap: 6, paddingVertical: 4, alignItems: 'center' },
-  tabWrap: { flexWrap: 'wrap', alignSelf: 'stretch' },
 });
