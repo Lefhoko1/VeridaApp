@@ -62,18 +62,19 @@ const GRID_LINES = [1, 2, 3, 4];
 const LABEL_SPACE = 19;
 
 // Revenue against expenses by period, as in the prototype's monthly pattern chart.
-export function GroupedBarChart({ data, primaryLabel, secondaryLabel }: { data: GroupedBar[]; primaryLabel: string; secondaryLabel: string }) {
+// `height` is the bars' area; the website draws it taller.
+export function GroupedBarChart({ data, primaryLabel, secondaryLabel, height = CHART_HEIGHT }: { data: GroupedBar[]; primaryLabel: string; secondaryLabel: string; height?: number }) {
   const max = Math.max(1, ...data.flatMap((item) => [item.primary, item.secondary]));
-  const heightOf = (value: number) => (value <= 0 ? 0 : Math.max(2, (value / max) * CHART_HEIGHT));
+  const heightOf = (value: number) => (value <= 0 ? 0 : Math.max(2, (value / max) * height));
   return (
     <View accessibilityRole="image" accessibilityLabel={data.map((d) => `${d.label}: ${primaryLabel} ${d.primary}, ${secondaryLabel} ${d.secondary}`).join('. ')}>
       <View style={styles.chart}>
         {GRID_LINES.map((step) => (
-          <View key={step} style={[styles.gridLine, { bottom: LABEL_SPACE + (CHART_HEIGHT * step) / GRID_LINES.length }]} />
+          <View key={step} style={[styles.gridLine, { bottom: LABEL_SPACE + (height * step) / GRID_LINES.length }]} />
         ))}
         {data.map((item, index) => (
           <View key={item.key} style={styles.chartGroup}>
-            <View style={styles.chartBars}>
+            <View style={[styles.chartBars, { height }]}>
               <GrowColumn height={heightOf(item.primary)} color={palette.teal} delay={index * motion.stagger} />
               <GrowColumn height={heightOf(item.secondary)} color={palette.mutedCoral} delay={index * motion.stagger} />
             </View>

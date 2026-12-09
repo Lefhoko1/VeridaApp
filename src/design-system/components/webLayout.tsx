@@ -181,6 +181,22 @@ export function SidePanel({ title, kicker, onClose, children, badge, actions }: 
   );
 }
 
+// The line under a page's title on the website, as in the design: what the page is for and its
+// actions on the left, and a control such as the reporting period on the right.
+export function PageIntro({ description, actions, aside }: { description: string; actions?: ReactNode; aside?: ReactNode }) {
+  return (
+    <View style={styles.intro}>
+      <View style={styles.introText}>
+        <Text variant="bodyLarge" style={styles.introDescription}>
+          {description}
+        </Text>
+        {actions}
+      </View>
+      {aside}
+    </View>
+  );
+}
+
 type PaginationProps = {
   pager: Pager;
   // What the list holds, in the plural, for the count: "Showing 1–10 of 248 records".
@@ -279,6 +295,9 @@ export function PillTabs<V extends string>({ options, value, onChange }: PillTab
 }
 
 const styles = StyleSheet.create({
+  intro: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.lg },
+  introText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, flexShrink: 1 },
+  introDescription: { color: supporting.mutedText },
   pager: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.lg, paddingHorizontal: spacing.lg },
   pagerText: { fontSize: 14, color: supporting.mutedText },
   pagerControls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },

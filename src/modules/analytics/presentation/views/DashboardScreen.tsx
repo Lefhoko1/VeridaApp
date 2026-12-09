@@ -15,6 +15,7 @@ import {
   MetricCard,
   MetricGrid,
   Notice,
+  PageIntro,
   Panel,
   PressableScale,
   Row,
@@ -193,19 +194,17 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
     <Screen refreshing={vm.refreshing} onRefresh={vm.refresh}>
       {wide ? (
         // The website: a line of welcome with the reporting period beside it, in place of the hero card.
-        <View style={styles.intro}>
-          <View style={styles.introText}>
-            <Text variant="bodyLarge" style={styles.muted}>
-              Understand your business. Grow with confidence.
-            </Text>
-            {vm.canCreateRecords ? (
+        <PageIntro
+          description="Understand your business. Grow with confidence."
+          actions={
+            vm.canCreateRecords ? (
               <Button mode="contained" icon="plus" compact onPress={onAddRecord}>
                 Add a record
               </Button>
-            ) : null}
-          </View>
-          <PeriodSelector control={vm.periodControl} />
-        </View>
+            ) : null
+          }
+          aside={<PeriodSelector control={vm.periodControl} />}
+        />
       ) : (
         <HeroCard
           kicker="Welcome to Verida"
@@ -325,8 +324,6 @@ const styles = StyleSheet.create({
   list: { padding: spacing.xs, gap: 0 },
   grow: { flex: 1 },
   muted: { color: supporting.mutedText },
-  intro: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.lg },
-  introText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, flexShrink: 1 },
   measureRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
   rowRule: { borderTopWidth: 1, borderTopColor: supporting.line },
   selectedRow: { backgroundColor: palette.softMint },
