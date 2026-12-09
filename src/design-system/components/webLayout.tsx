@@ -1,8 +1,8 @@
 import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, Text } from 'react-native-paper';
+import { Icon, IconButton, Text } from 'react-native-paper';
 
-import { supporting } from '../theme/palette';
+import { palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
 import { useWideLayout } from './responsive';
 
@@ -76,13 +76,15 @@ type DataTableProps<T> = {
   // Shown for a row, such as a voided sale, that no longer counts.
   isMuted?: (row: T) => boolean;
   rowLabel?: (row: T) => string;
+  // Inside a panel the table drops its own border, so it is not a card within a card.
+  embedded?: boolean;
 };
 
 // A table for the website, in the prototype's style: small uppercase headings, a line between rows,
 // and a highlight under the pointer for rows that open.
-export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLabel }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLabel, embedded = false }: DataTableProps<T>) {
   return (
-    <View style={styles.table} role="table">
+    <View style={embedded ? styles.embeddedTable : styles.table} role="table">
       <View style={[styles.tr, styles.thead]} role="row">
         {columns.map((column) => (
           <Text key={column.key} role="columnheader" style={[styles.th, { flex: column.flex ?? 1 }, column.align === 'right' && styles.right]}>
@@ -133,7 +135,52 @@ export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLa
   );
 }
 
+type SidePanelProps = {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  // Shown under the title, such as a status pill.
+  badge?: ReactNode;
+  // Buttons along the foot of the panel. A Close button is the usual one.
+  actions?: ReactNode;
+};
+
+// The detail of whatever is selected, docked beside the page rather than over it, as in the design.
+// It is for wide windows only and draws nothing on a narrow one, where a screen shows a dialog or a
+// page instead.
+export function SidePanel({ title, onClose, children, badge, actions }: SidePanelProps) {
+  const wide = useWideLayout();
+  if (!wide) return null;
+  return (
+    <View style={styles.sidePanel} role="region" aria-label={title}>
+      <View style={styles.sidePanelTop}>
+        <Text style={styles.sidePanelTitle} accessibilityRole="header">
+          {title}
+        </Text>
+        <IconButton icon="close" size={20} iconColor={palette.deepTeal} onPress={onClose} accessibilityLabel="Close panel" style={styles.sidePanelClose} />
+      </View>
+      {badge ? <View style={styles.sidePanelBadge}>{badge}</View> : null}
+      <View style={styles.sidePanelBody}>{children}</View>
+      {actions ? <View style={styles.sidePanelActions}>{actions}</View> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  sidePanel: {
+    backgroundColor: supporting.white,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: supporting.line,
+    padding: spacing.xl,
+    ...shadows.raised,
+  },
+  sidePanelTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
+  sidePanelTitle: { flex: 1, fontSize: 20, lineHeight: 26, fontWeight: '600', color: palette.deepTeal, paddingTop: 8 },
+  sidePanelClose: { margin: 0, width: 44, height: 44, borderRadius: radius.md, backgroundColor: palette.softMint },
+  sidePanelBadge: { flexDirection: 'row', marginTop: spacing.xs },
+  sidePanelBody: { gap: spacing.md, marginTop: spacing.md },
+  sidePanelActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
   column: { minWidth: 0, gap: spacing.lg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.md },
@@ -148,6 +195,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadows.soft,
   },
+  embeddedTable: { borderRadius: radius.md, overflow: 'hidden' },
   tr: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, borderBottomWidth: 1, borderBottomColor: supporting.line, minHeight: 52 },
   thead: { minHeight: 40, backgroundColor: supporting.mintWash },
   th: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, color: supporting.mutedText, paddingHorizontal: spacing.sm },

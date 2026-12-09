@@ -2,10 +2,44 @@ import { StyleSheet, View } from 'react-native';
 import { Dialog, Divider, List, Portal, Text } from 'react-native-paper';
 
 import { formatDate, formatQuantity } from '@/core/format/format';
-import { Button, BarRow, Columns, EmptyState, ErrorView, HeroCard, LabelValue, LoadingView, MetricCard, MetricGrid, Notice, Panel, Row, Screen, SectionHeader, StatusPill, palette, spacing, supporting, IconTile, motion, useWideLayout } from '@/design-system';
+import {
+  Button,
+  BarRow,
+  Columns,
+  DataTable,
+  EmptyState,
+  ErrorView,
+  HeroCard,
+  LabelValue,
+  LoadingView,
+  MetricCard,
+  MetricGrid,
+  Notice,
+  Panel,
+  PressableScale,
+  Row,
+  Screen,
+  SectionHeader,
+  SidePanel,
+  StatusPill,
+  palette,
+  radius,
+  spacing,
+  supporting,
+  IconTile,
+  motion,
+  useWideLayout,
+  type TableColumn,
+} from '@/design-system';
 
 import { PeriodSelector } from '../components/PeriodSelector';
 import { useDashboardViewModel, type PresentedKpi } from '../viewmodels/useAnalyticsViewModels';
+
+const KIND_LABEL = {
+  sale: 'Sale',
+  expense: 'Expense',
+  activity: 'Activity',
+} as const;
 
 const ACTIVITY_TILE = {
   sale: { icon: 'cash-plus', tone: 'mint' },
@@ -34,13 +68,29 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
   const more =
     vm.otherKpis.length > 0 ? (
       <Panel>
-        <SectionHeader title="More measures" description="Tap one to see how it is calculated." />
-        {vm.otherKpis.map((kpi, index) => (
-          <View key={kpi.code}>
-            {index > 0 ? <Divider /> : null}
-            <List.Item title={kpi.name} description={kpi.note ?? undefined} onPress={() => vm.selectKpi(kpi.code)} right={() => <Text style={styles.kpiValue}>{kpi.display}</Text>} />
-          </View>
-        ))}
+        <SectionHeader title="More measures" description={wide ? 'Select one to see how it is calculated.' : 'Tap one to see how it is calculated.'} />
+        {vm.otherKpis.map((kpi, index) =>
+          wide ? (
+            <PressableScale
+              key={kpi.code}
+              onPress={() => vm.selectKpi(kpi.code)}
+              accessibilityRole="button"
+              accessibilityLabel={`${kpi.name}: ${kpi.display}, ${kpi.statusChip.label}`}
+              style={[styles.measureRow, index > 0 && styles.rowRule, vm.selectedKpi?.code === kpi.code && styles.selectedRow]}
+            >
+              <Text variant="bodyMedium" style={styles.grow}>
+                {kpi.name}
+              </Text>
+              <StatusPill label={kpi.statusChip.label} tone={kpi.statusChip.tone} />
+              <Text style={styles.measureValue}>{kpi.display}</Text>
+            </PressableScale>
+          ) : (
+            <View key={kpi.code}>
+              {index > 0 ? <Divider /> : null}
+              <List.Item title={kpi.name} description={kpi.note ?? undefined} onPress={() => vm.selectKpi(kpi.code)} right={() => <Text style={styles.kpiValue}>{kpi.display}</Text>} />
+            </View>
+          ),
+        )}
       </Panel>
     ) : null;
 
@@ -49,7 +99,7 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
       <SectionHeader title="My Business Health" description="How complete is your business information?" />
       {vm.completeness.map((item) => (
         <Row key={item.item}>
-          <IconTile icon={item.isStarted ? 'check' : 'circle-outline'} tone={item.isStarted ? 'mint' : 'neutral'} size={32} />
+          {wide ? null : <IconTile icon={item.isStarted ? 'check' : 'circle-outline'} tone={item.isStarted ? 'mint' : 'neutral'} size={32} />}
           <Text variant="bodyMedium" style={styles.grow}>
             {item.label}
           </Text>
@@ -58,6 +108,55 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
       ))}
     </Panel>
   );
+
+  const amountOf = (item: (typeof vm.recent)[number]) => (item.amount !== null ? vm.money(item.amount) : `${formatQuantity(item.quantity ?? 0)} ${item.unit ?? ''}`.trim());
+
+  const recentColumns: TableColumn<(typeof vm.recent)[number]>[] = [
+    {
+      key: 'record',
+      title: 'Record',
+      flex: 2,
+      render: (item) => <Text style={styles.strongCell}>{item.label}</Text>,
+    },
+    { key: 'type', title: 'Type', render: (item) => KIND_LABEL[item.kind] },
+    {
+      key: 'date',
+      title: 'Date',
+      render: (item) => formatDate(item.occurredOn),
+    },
+    {
+      key: 'amount',
+      title: 'Amount or quantity',
+      align: 'right',
+      flex: 1.2,
+      render: (item) => <Text style={styles.strongCell}>{amountOf(item)}</Text>,
+    },
+  ];
+
+  // The website draws recent activity as a table in a card, with a count beneath it.
+  const recentWide =
+    vm.recent.length === 0 ? (
+      <Panel>
+        <SectionHeader title="Recent activity" description="The latest information you've added" />
+        <EmptyState illustration="ledger" title="No records yet." description="Add your first business record to begin." />
+      </Panel>
+    ) : (
+      <Panel>
+        <SectionHeader
+          title="Recent activity"
+          description="The latest information you've added"
+          action={
+            <Button mode="contained-tonal" compact onPress={onViewRecords}>
+              View records
+            </Button>
+          }
+        />
+        <DataTable embedded columns={recentColumns} rows={vm.recent} rowKey={(item) => item.id} />
+        <Text variant="bodySmall" style={styles.muted}>
+          {vm.recent.length === 1 ? 'Showing the most recent record.' : `Showing the ${vm.recent.length} most recent records.`}
+        </Text>
+      </Panel>
+    );
 
   const recent = (
     <>
@@ -81,9 +180,7 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
                 title={item.label}
                 description={formatDate(item.occurredOn)}
                 left={() => <IconTile icon={ACTIVITY_TILE[item.kind].icon} tone={ACTIVITY_TILE[item.kind].tone} />}
-                right={() => (
-                  <Text style={styles.kpiValue}>{item.amount !== null ? vm.money(item.amount) : `${formatQuantity(item.quantity ?? 0)} ${item.unit ?? ''}`}</Text>
-                )}
+                right={() => <Text style={styles.kpiValue}>{amountOf(item)}</Text>}
               />
             </View>
           ))}
@@ -94,22 +191,39 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
 
   return (
     <Screen refreshing={vm.refreshing} onRefresh={vm.refresh}>
-      <HeroCard
-        kicker="Welcome to Verida"
-        title="Understand your business. Grow with confidence."
-        body={`A clearer picture of ${vm.businessName} starts with a few simple records.`}
-        action={
-          vm.canCreateRecords ? (
-            <Button mode="contained" icon="plus" onPress={onAddRecord}>
-              Add a record
-            </Button>
-          ) : null
-        }
-      />
+      {wide ? (
+        // The website: a line of welcome with the reporting period beside it, in place of the hero card.
+        <View style={styles.intro}>
+          <View style={styles.introText}>
+            <Text variant="bodyLarge" style={styles.muted}>
+              Understand your business. Grow with confidence.
+            </Text>
+            {vm.canCreateRecords ? (
+              <Button mode="contained" icon="plus" compact onPress={onAddRecord}>
+                Add a record
+              </Button>
+            ) : null}
+          </View>
+          <PeriodSelector control={vm.periodControl} />
+        </View>
+      ) : (
+        <HeroCard
+          kicker="Welcome to Verida"
+          title="Understand your business. Grow with confidence."
+          body={`A clearer picture of ${vm.businessName} starts with a few simple records.`}
+          action={
+            vm.canCreateRecords ? (
+              <Button mode="contained" icon="plus" onPress={onAddRecord}>
+                Add a record
+              </Button>
+            ) : null
+          }
+        />
+      )}
 
       {vm.isInactive ? <Notice title="This business is not active">Records and reports are paused. The owner can reactivate it under My business.</Notice> : null}
 
-      <PeriodSelector control={vm.periodControl} />
+      {wide ? null : <PeriodSelector control={vm.periodControl} />}
 
       {vm.loading ? (
         <LoadingView />
@@ -125,12 +239,14 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
 
           {wide ? (
             // The website: the picture of the business on the left, what to look at next on the right.
-            <Columns weights={[1.35, 1]}>
+            // A selected measure opens at the top of the right-hand column, just below the figures.
+            <Columns weights={[1.6, 1]}>
               <>
                 {chart}
-                {recent}
+                {recentWide}
               </>
               <>
+                {vm.selectedKpi ? <KpiSidePanel kpi={vm.selectedKpi} onClose={() => vm.selectKpi(null)} /> : null}
                 {health}
                 {more}
               </>
@@ -147,8 +263,31 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
 
       {wide ? null : recent}
 
-      <KpiDetailDialog kpi={vm.selectedKpi} onDismiss={() => vm.selectKpi(null)} />
+      {wide ? null : <KpiDetailDialog kpi={vm.selectedKpi} onDismiss={() => vm.selectKpi(null)} />}
     </Screen>
+  );
+}
+
+// FR-E14 on the website: the same explanation as the dialog, docked beside the page.
+function KpiSidePanel({ kpi, onClose }: { kpi: PresentedKpi; onClose: () => void }) {
+  return (
+    <SidePanel
+      title={`${kpi.name}: ${kpi.display}`}
+      onClose={onClose}
+      badge={<StatusPill label={kpi.statusChip.label} tone={kpi.statusChip.tone} />}
+      actions={
+        <Button mode="outlined" onPress={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <Text variant="bodyMedium" style={styles.muted}>
+        {kpi.explanation}
+      </Text>
+      <LabelValue label="How it is calculated" value={kpi.formulaText} />
+      <LabelValue label="What it needs" value={kpi.requiredData} />
+      {kpi.note ? <Notice tone="info">{kpi.note}</Notice> : null}
+    </SidePanel>
   );
 }
 
@@ -185,6 +324,14 @@ function KpiDetailDialog({ kpi, onDismiss }: { kpi: PresentedKpi | null; onDismi
 const styles = StyleSheet.create({
   list: { padding: spacing.xs, gap: 0 },
   grow: { flex: 1 },
+  muted: { color: supporting.mutedText },
+  intro: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.lg },
+  introText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, flexShrink: 1 },
+  measureRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
+  rowRule: { borderTopWidth: 1, borderTopColor: supporting.line },
+  selectedRow: { backgroundColor: palette.softMint },
+  measureValue: { minWidth: 64, textAlign: 'right', fontWeight: '600', color: palette.deepTeal },
+  strongCell: { fontSize: 14, fontWeight: '600', color: supporting.ink },
   kpiValue: { fontWeight: '700', color: palette.deepTeal, alignSelf: 'center', marginLeft: spacing.md },
   dialog: { backgroundColor: supporting.white, maxWidth: 480, width: '90%', alignSelf: 'center' },
   dialogBody: { gap: spacing.md },
