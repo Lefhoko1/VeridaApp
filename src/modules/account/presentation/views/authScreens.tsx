@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SegmentedButtons, Text } from 'react-native-paper';
 
-import { Button, FormField, Notice, PasswordField, Screen, Stack, supporting, SceneHeader, Reveal, palette } from '@/design-system';
+import { Button, ChoiceCard, FormField, Notice, PasswordField, Screen, Stack, supporting, SceneHeader, Reveal, palette, useWideLayout } from '@/design-system';
 
 import type { EntryArea, EntryChoice } from '../../domain/entryChoice';
 import { useForgotPasswordViewModel, useSignInViewModel, useSignUpViewModel, useVerifyEmailViewModel } from '../viewmodels/authViewModels';
@@ -31,6 +31,34 @@ function TeamLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
+// The website's sign-in: one switch between a business and the Verida team, as in the design.
+const AREAS: { value: EntryArea; label: string }[] = [
+  { value: 'business', label: 'Business' },
+  { value: 'team', label: 'Verida team' },
+];
+
+function AreaSwitch({ value, onChange }: { value: EntryArea; onChange: (area: EntryArea) => void }) {
+  return (
+    <View style={styles.switchTrack} role="radiogroup" aria-label="Sign in to">
+      {AREAS.map((area) => {
+        const on = area.value === value;
+        return (
+          <Pressable key={area.value} onPress={() => onChange(area.value)} role="radio" accessibilityState={{ checked: on }} style={[styles.switchOption, on && styles.switchOn]}>
+            <Text style={[styles.switchLabel, on && styles.switchLabelOn]}>{area.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// The website's registration: every way of using Verida as a card, the Verida team included.
+const SIGN_UP_CHOICES: { value: EntryChoice; title: string; description: string }[] = [
+  { value: 'own_business', title: 'My business', description: 'I run my own business. You will set it up after you register, and become its owner.' },
+  { value: 'join_business', title: 'I was invited', description: 'I was invited to join a business. The owner has already chosen your role.' },
+  { value: 'verida_team', title: 'Verida team', description: 'For people who work at Verida. An administrator gives you access after you register.' },
+];
+
 const SIGN_UP_HELP: Record<EntryChoice, string> = {
   own_business: 'You will set up your business after you register, and become its owner.',
   join_business: 'Use the email address you were invited on. The business owner has already chosen your role.',
@@ -38,11 +66,12 @@ const SIGN_UP_HELP: Record<EntryChoice, string> = {
 };
 
 function AuthLayout({ title, subtitle, error, children }: { title: string; subtitle: string; error: string | null; children: ReactNode }) {
+  const wide = useWideLayout();
   return (
     <Screen hero={<SceneHeader tagline="Your intelligent business companion" />}>
       <Reveal>
         <Stack>
-          <Text variant="headlineSmall" style={styles.title} accessibilityRole="header">
+          <Text variant="headlineSmall" style={[styles.title, wide && styles.titleWide]} accessibilityRole="header">
             {title}
           </Text>
           <Text variant="bodyMedium" style={styles.subtitle}>
@@ -66,7 +95,33 @@ export function SignInScreen({
   onUnverified: (email: string) => void;
 }) {
   const vm = useSignInViewModel(onUnverified);
+  const wide = useWideLayout();
   const { values, errors, setValue } = vm.form;
+  if (wide) {
+    return (
+      <AuthLayout title={vm.area === 'team' ? 'Verida team sign in' : 'Welcome back'} subtitle={SIGN_IN_SUBTITLE[vm.area]} error={vm.error}>
+        <AreaSwitch value={vm.area} onChange={vm.setArea} />
+        <FormField label="Email address" value={values.email} onChangeText={(v) => setValue('email', v)} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+        <PasswordField label="Password" value={values.password} onChangeText={(v) => setValue('password', v)} error={errors.password} autoComplete="current-password" onSubmitEditing={vm.submit} />
+        <View style={styles.forgot}>
+          <Button compact onPress={onForgotPassword}>
+            Forgot your password?
+          </Button>
+        </View>
+        <Button mode="contained" onPress={vm.submit} loading={vm.busy} disabled={vm.busy}>
+          Sign in
+        </Button>
+        <View style={styles.switchLine}>
+          <Text variant="bodyMedium" style={styles.subtitle}>
+            New to Verida?
+          </Text>
+          <Button compact onPress={onSignUp}>
+            Create an account
+          </Button>
+        </View>
+      </AuthLayout>
+    );
+  }
   return (
     <AuthLayout title={vm.area === 'team' ? 'Verida team sign in' : 'Welcome back'} subtitle={SIGN_IN_SUBTITLE[vm.area]} error={vm.error}>
       <FormField label="Email address" value={values.email} onChangeText={(v) => setValue('email', v)} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
@@ -89,7 +144,33 @@ export function SignInScreen({
 
 export function SignUpScreen({ onRegistered, onSignIn }: { onRegistered: (email: string) => void; onSignIn: () => void }) {
   const vm = useSignUpViewModel(onRegistered);
+  const wide = useWideLayout();
   const { values, errors, setValue } = vm.form;
+  if (wide) {
+    return (
+      <AuthLayout title="Create your account" subtitle="How will you use Verida?" error={vm.error}>
+        <View style={styles.choices} role="radiogroup" aria-label="How will you use Verida?">
+          {SIGN_UP_CHOICES.map((choice) => (
+            <ChoiceCard key={choice.value} title={choice.title} description={choice.description} selected={vm.intent === choice.value} onPress={() => vm.setIntent(choice.value)} />
+          ))}
+        </View>
+        <FormField label="Your name" value={values.fullName} onChangeText={(v) => setValue('fullName', v)} error={errors.fullName} autoComplete="name" />
+        <FormField label="Email address" value={values.email} onChangeText={(v) => setValue('email', v)} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+        <PasswordField label="Password" value={values.password} onChangeText={(v) => setValue('password', v)} error={errors.password} hint={PASSWORD_HINT} autoComplete="new-password" />
+        <Button mode="contained" onPress={vm.submit} loading={vm.busy} disabled={vm.busy}>
+          Create account
+        </Button>
+        <View style={styles.switchLine}>
+          <Text variant="bodyMedium" style={styles.subtitle}>
+            Already have an account?
+          </Text>
+          <Button compact onPress={onSignIn}>
+            Sign in
+          </Button>
+        </View>
+      </AuthLayout>
+    );
+  }
   return (
     <AuthLayout title={vm.intent === 'verida_team' ? 'Verida team registration' : 'Create your account'} subtitle={vm.intent === 'verida_team' ? 'For people who work at Verida.' : 'How will you use Verida?'} error={vm.error}>
       {vm.intent === 'verida_team' ? null : <SegmentedButtons value={vm.intent} onValueChange={(value) => vm.setIntent(value as EntryChoice)} buttons={SIGN_UP_INTENTS} />}
@@ -159,4 +240,13 @@ const styles = StyleSheet.create({
   subtitle: { color: supporting.mutedText },
   footer: { alignItems: 'center', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: supporting.line },
   footerLabel: { fontSize: 12, fontWeight: '600' },
+  titleWide: { fontSize: 28, lineHeight: 32, fontWeight: '600', letterSpacing: -0.5 },
+  switchTrack: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 11, backgroundColor: palette.softMint },
+  switchOption: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8 },
+  switchOn: { backgroundColor: supporting.white },
+  switchLabel: { fontSize: 14, color: supporting.mutedText },
+  switchLabelOn: { color: palette.deepTeal, fontWeight: '600' },
+  forgot: { alignItems: 'flex-end', marginTop: -8 },
+  switchLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  choices: { gap: 10 },
 });

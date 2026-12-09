@@ -4,10 +4,10 @@ import { Surface, Text } from 'react-native-paper';
 import Animated from 'react-native-reanimated';
 
 import { display } from '../theme/fonts';
-import { palette, supporting } from '../theme/palette';
+import { accent, bands, palette, supporting } from '../theme/palette';
 import { contentMaxWidth, radius, shadows, spacing } from '../theme/theme';
 import { entrance } from './motion';
-import { HeroFillProvider, pageMaxWidth, useInShell, useWideLayout } from './responsive';
+import { pageMaxWidth, useInShell, useWideLayout } from './responsive';
 
 type ScreenProps = {
   children: ReactNode;
@@ -30,21 +30,34 @@ export function Screen(props: ScreenProps) {
   return <MobileScreen {...props} hero={undefined} wide />;
 }
 
-// The website on a wide window, for pages with a picture and no sidebar, such as sign-in: the form
-// sits on the left and the picture on the right as a rounded card, as in the updated design.
-function SplitScreen({ children, footer, hero }: ScreenProps) {
+// The website on a wide window, for pages outside the workspace such as sign-in and setup, as in
+// the web design: a teal panel with the brand on the left, and the form on white to the right. The
+// phone's picture is not used here.
+function SplitScreen({ children, footer }: ScreenProps) {
   return (
     <View style={[styles.screen, styles.split]}>
-      <View style={styles.fill}>
+      <View style={styles.brandPanel}>
+        <View style={styles.brandRow} accessibilityRole="header" aria-label="Verida">
+          <View style={styles.brandMark}>
+            <Text style={styles.brandMarkText}>V</Text>
+          </View>
+          <Text style={styles.brandName}>Verida</Text>
+        </View>
+        <View>
+          <Text style={styles.brandHeadline}>Your intelligent business companion.</Text>
+          <Text style={styles.brandLead}>Records, insights, planning and learning for the business you run.</Text>
+        </View>
+        <View style={styles.brandDashes}>
+          <View style={[styles.dash, { width: 36, backgroundColor: palette.mutedCoral }]} />
+          <View style={[styles.dash, { width: 18, backgroundColor: accent.peachDeep }]} />
+          <View style={[styles.dash, { width: 10, backgroundColor: supporting.white }]} />
+        </View>
+      </View>
+      <View style={[styles.fill, styles.formSide]}>
         <ScrollView contentContainerStyle={styles.splitScroll} keyboardShouldPersistTaps="handled">
           <View style={[styles.content, styles.splitContent]}>{children}</View>
         </ScrollView>
         {footer}
-      </View>
-      <View style={styles.splitPicture}>
-        <View style={styles.splitPictureCard}>
-          <HeroFillProvider value>{hero}</HeroFillProvider>
-        </View>
       </View>
     </View>
   );
@@ -139,10 +152,18 @@ const styles = StyleSheet.create({
   wideContent: { maxWidth: pageMaxWidth, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   formContent: { maxWidth: 820, alignSelf: 'flex-start' },
   split: { flexDirection: 'row' },
-  splitPicture: { flex: 1.1, maxWidth: 720, padding: 28 },
-  splitPictureCard: { flex: 1, borderRadius: radius.lg, overflow: 'hidden', ...shadows.raised },
+  brandPanel: { flex: 1, maxWidth: 560, backgroundColor: palette.teal, padding: 48, justifyContent: 'space-between', gap: 40 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandMark: { width: 28, height: 28, borderRadius: 8, backgroundColor: bands.lagoon, alignItems: 'center', justifyContent: 'center' },
+  brandMarkText: { fontSize: 14, fontWeight: '700', color: palette.deepTeal },
+  brandName: { fontSize: 19, fontWeight: '700', letterSpacing: -0.5, color: supporting.white },
+  brandHeadline: { fontSize: 38, lineHeight: 42, fontWeight: '600', letterSpacing: -1, color: supporting.white, marginBottom: 14, maxWidth: 440 },
+  brandLead: { fontSize: 17, lineHeight: 27, color: supporting.white, maxWidth: 380 },
+  brandDashes: { flexDirection: 'row', gap: 8 },
+  dash: { height: 5, borderRadius: 3 },
+  formSide: { flex: 1.2, backgroundColor: supporting.white },
   splitScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xxl },
-  splitContent: { maxWidth: 480, flexGrow: 0 },
+  splitContent: { maxWidth: 452, flexGrow: 0 },
   fill: { flex: 1 },
   // A crisp card: white, a hairline edge and only a breath of shadow.
   panel: {
