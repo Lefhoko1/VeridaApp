@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Divider, List, Text } from 'react-native-paper';
 
 import { formatDate, toIsoDate } from '@/core/format/format';
-import { BarRow, StatusPill, spacing, supporting, type StatusTone } from '@/design-system';
+import { BarRow, DataTable, StatusPill, palette, spacing, supporting, useWideLayout, type StatusTone } from '@/design-system';
 
 import type { GoalStatus, TaskPriority, TaskStatus } from '../../domain/models';
 
@@ -25,8 +25,40 @@ export type TaskRowData = {
   assignee: string | null;
 };
 
+const dueText = (task: TaskRowData) => (task.overdue ? `Overdue, ${formatDate(task.dueOn ?? '')}` : task.dueToday ? 'Today' : task.dueOn ? formatDate(task.dueOn) : '—');
+
 export function TaskRows({ items, onOpen, empty }: { items: TaskRowData[]; onOpen: (id: string) => void; empty: string }) {
+  const wide = useWideLayout();
   if (items.length === 0) return <Text style={partStyles.muted}>{empty}</Text>;
+  if (wide) {
+    // The website: a table of task, due date, owner and where it stands, as in the design.
+    return (
+      <DataTable
+        embedded
+        rows={items}
+        rowKey={(task) => task.id}
+        onRowPress={(task) => onOpen(task.id)}
+        rowLabel={(task) => `${task.title}, ${dueText(task)}`}
+        isMuted={(task) => task.status === 'cancelled'}
+        columns={[
+          { key: 'task', title: 'Task', flex: 2.2, render: (task) => <Text style={[partStyles.strong, task.status === 'cancelled' && partStyles.struck]}>{task.title}</Text> },
+          { key: 'due', title: 'Due', flex: 1.2, render: (task) => <Text style={[partStyles.cell, task.overdue && partStyles.overdue]}>{dueText(task)}</Text> },
+          { key: 'owner', title: 'Owner', flex: 1.2, render: (task) => task.assignee ?? '—' },
+          {
+            key: 'priority',
+            title: 'Priority',
+            flex: 1.4,
+            render: (task) => (
+              <View style={partStyles.rowStart}>
+                <StatusPill label={task.priorityLabel} tone={PRIORITY_TONES[task.priority]} />
+                {task.status !== 'not_started' ? <StatusPill label={task.statusLabel} tone={TASK_TONES[task.status]} /> : null}
+              </View>
+            ),
+          },
+        ]}
+      />
+    );
+  }
   return (
     <>
       {items.map((task, index) => (
@@ -88,4 +120,7 @@ export const partStyles = StyleSheet.create({
   overdue: { color: supporting.error },
   struck: { textDecorationLine: 'line-through', color: supporting.mutedText },
   rowEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  rowStart: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  cell: { fontSize: 14.5, color: supporting.ink },
+  strong: { fontSize: 14.5, fontWeight: '600', color: palette.deepTeal },
 });

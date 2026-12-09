@@ -19,14 +19,18 @@ import {
   MultiSelectField,
   Notice,
   Panel,
+  PageIntro,
+  PillTabs,
   ProfileHeader,
   Row,
   Screen,
   SectionHeader,
   SelectField,
   StatusPill,
+  Columns,
   spacing,
   supporting,
+  useWideLayout,
 } from '@/design-system';
 
 import type { TaskPriority, TaskStatus } from '../../domain/models';
@@ -65,6 +69,9 @@ export type PlanScreenProps = {
 // Section 1.2: Overview, Goals, Tasks, Schedule and Progress. Chips scroll sideways, so five
 // sections fit a phone.
 function SectionPicker({ value, sections, onChange }: { value: string; sections: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
+  const wide = useWideLayout();
+  // The website: the design's pill tabs.
+  if (wide) return <PillTabs options={[...sections]} value={value} onChange={onChange} />;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips} accessibilityRole="tablist">
       {sections.map((section) => (
@@ -96,10 +103,115 @@ export function PlanScreen(props: PlanScreenProps) {
 
 function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, onOpenEvent, onShowSchedule, onAssist, onOpenSuggestion, onOpenSettings, onAskVerida }: PlanScreenProps & { header: React.ReactNode; onShowSchedule: () => void }) {
   const vm = usePlanOverviewViewModel();
+  const wide = useWideLayout();
   if (!vm.canView) return <Screen>{header}<Notice tone="info">You do not have access to this business&apos;s plan.</Notice></Screen>;
   if (vm.loading) return <Screen>{header}<LoadingView /></Screen>;
   if (vm.error) return <Screen>{header}<ErrorView message={vm.error} onRetry={vm.retry} /></Screen>;
   const n = vm.numbers;
+
+  const actions = (
+    <>
+      {vm.canCreateTask ? (
+        <Button mode="contained" icon="plus" compact onPress={onNewTask}>
+          New task
+        </Button>
+      ) : null}
+      {vm.canCreateGoal ? (
+        <Button mode="contained-tonal" icon="flag-outline" compact onPress={onNewGoal}>
+          New goal
+        </Button>
+      ) : null}
+      {vm.canCreateTask ? (
+        <Button mode="contained-tonal" icon="creation-outline" compact onPress={onAssist}>
+          Plan with Verida
+        </Button>
+      ) : null}
+      {vm.canManageSettings ? (
+        <Button icon="cog-outline" compact onPress={onOpenSettings}>
+          Plan settings
+        </Button>
+      ) : null}
+    </>
+  );
+  const mineToggle = (
+    <Button compact icon={vm.mineOnly ? 'account-check' : 'account-multiple-outline'} onPress={vm.toggleMine}>
+      {vm.mineOnly ? 'Showing my tasks only' : 'Showing everyone’s tasks'}
+    </Button>
+  );
+  const metrics = (
+    <MetricGrid>
+      <MetricCard index={0} label="Open tasks" value={formatQuantity(n?.openTasks ?? 0)} />
+      <MetricCard index={1} label="Active goals" value={formatQuantity(n?.activeGoals ?? 0)} />
+      <MetricCard index={2} label="Completed" value={formatQuantity(n?.completedInPeriod ?? 0)} caption="Last 7 days" />
+      <MetricCard
+        index={3}
+        label="Overdue or blocked"
+        value={formatQuantity((n?.overdueTasks ?? 0) + (n?.blockedTasks ?? 0))}
+        status={(n?.overdueTasks ?? 0) + (n?.blockedTasks ?? 0) > 0 ? { label: 'Needs attention', tone: 'warn' } : undefined}
+      />
+    </MetricGrid>
+  );
+  const focus = (
+    <Panel style={wide ? undefined : styles.list}>
+      <SectionHeader title="Today's focus" description="Overdue and due today first, then by priority." />
+      <TaskRows items={vm.focus} onOpen={onOpenTask} empty="Nothing due. Add a task, or look at what is coming up." />
+    </Panel>
+  );
+  const suggestions = <SuggestionsPanel onAssist={onAssist} onOpenSuggestion={onOpenSuggestion} onAskVerida={onAskVerida} />;
+  const goals = (
+    <Panel style={wide ? undefined : styles.list}>
+      <SectionHeader title="Active goals" />
+      {vm.goals.length === 0 ? <Text style={styles.muted}>No active goals yet.</Text> : <GoalCards items={vm.goals} onOpen={onOpenGoal} />}
+    </Panel>
+  );
+  const comingUp = (
+    <Panel style={wide ? undefined : styles.list}>
+      <SectionHeader
+        title="Coming up"
+        action={
+          <Button compact icon="calendar-month-outline" onPress={onShowSchedule}>
+            View schedule
+          </Button>
+        }
+      />
+      <SegmentedButtons value={vm.span} onValueChange={vm.setSpan} buttons={vm.spans} density="small" />
+      {vm.events.map((event) => (
+        <List.Item
+          key={event.id}
+          title={event.title}
+          description={`${formatDate(event.onDate)} · ${event.when} · ${event.typeLabel}`}
+          left={(p) => <List.Icon {...p} icon="calendar-clock-outline" />}
+          onPress={() => onOpenEvent(event.id)}
+        />
+      ))}
+      <TaskRows items={vm.upcoming} onOpen={onOpenTask} empty={vm.events.length > 0 ? '' : vm.span === 'today' ? 'Nothing due today.' : vm.span === 'tomorrow' ? 'Nothing due tomorrow.' : 'Nothing due this week.'} />
+    </Panel>
+  );
+
+  if (wide) {
+    // The website, as in the design: the purpose and actions under the title, the sections and whose
+    // tasks beside each other, the figures, then the day's work beside Verida's suggestions, and the
+    // goals beside what is coming up.
+    return (
+      <Screen>
+        <PageIntro description="Goals, tasks and events for the business." actions={actions} />
+        <View style={styles.sectionBar}>
+          {header}
+          {mineToggle}
+        </View>
+        <PendingSyncPanel sync={vm.sync} />
+        {metrics}
+        <Columns weights={[1.8, 1]}>
+          {focus}
+          {suggestions}
+        </Columns>
+        <Columns>
+          {goals}
+          {comingUp}
+        </Columns>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -127,54 +239,12 @@ function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, on
         ) : null}
       </Row>
       <PendingSyncPanel sync={vm.sync} />
-      <MetricGrid>
-        <MetricCard index={0} label="Open tasks" value={formatQuantity(n?.openTasks ?? 0)} />
-        <MetricCard index={1} label="Active goals" value={formatQuantity(n?.activeGoals ?? 0)} />
-        <MetricCard index={2} label="Completed" value={formatQuantity(n?.completedInPeriod ?? 0)} caption="Last 7 days" />
-        <MetricCard
-          index={3}
-          label="Overdue or blocked"
-          value={formatQuantity((n?.overdueTasks ?? 0) + (n?.blockedTasks ?? 0))}
-          status={(n?.overdueTasks ?? 0) + (n?.blockedTasks ?? 0) > 0 ? { label: 'Needs attention', tone: 'warn' } : undefined}
-        />
-      </MetricGrid>
-
-      <Button compact icon={vm.mineOnly ? 'account-check' : 'account-multiple-outline'} onPress={vm.toggleMine}>
-        {vm.mineOnly ? 'Showing my tasks only' : 'Showing everyone’s tasks'}
-      </Button>
-      <Panel style={styles.list}>
-        <SectionHeader title="Today's focus" description="Overdue and due today first, then by priority." />
-        <TaskRows items={vm.focus} onOpen={onOpenTask} empty="Nothing due. Add a task, or look at what is coming up." />
-      </Panel>
-
-      <SuggestionsPanel onAssist={onAssist} onOpenSuggestion={onOpenSuggestion} onAskVerida={onAskVerida} />
-
-      <Panel style={styles.list}>
-        <SectionHeader title="Active goals" />
-        {vm.goals.length === 0 ? <Text style={styles.muted}>No active goals yet.</Text> : <GoalCards items={vm.goals} onOpen={onOpenGoal} />}
-      </Panel>
-
-      <Panel style={styles.list}>
-        <SectionHeader
-          title="Coming up"
-          action={
-            <Button compact icon="calendar-month-outline" onPress={onShowSchedule}>
-              View schedule
-            </Button>
-          }
-        />
-        <SegmentedButtons value={vm.span} onValueChange={vm.setSpan} buttons={vm.spans} density="small" />
-        {vm.events.map((event) => (
-          <List.Item
-            key={event.id}
-            title={event.title}
-            description={`${formatDate(event.onDate)} · ${event.when} · ${event.typeLabel}`}
-            left={(p) => <List.Icon {...p} icon="calendar-clock-outline" />}
-            onPress={() => onOpenEvent(event.id)}
-          />
-        ))}
-        <TaskRows items={vm.upcoming} onOpen={onOpenTask} empty={vm.events.length > 0 ? '' : vm.span === 'today' ? 'Nothing due today.' : vm.span === 'tomorrow' ? 'Nothing due tomorrow.' : 'Nothing due this week.'} />
-      </Panel>
+      {metrics}
+      {mineToggle}
+      {focus}
+      {suggestions}
+      {goals}
+      {comingUp}
     </Screen>
   );
 }
@@ -858,4 +928,5 @@ const styles = StyleSheet.create({
   // The row keeps its natural height, and chips keep theirs, on a wide web window too.
   chipRow: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: spacing.xs, paddingVertical: spacing.xs, alignItems: 'center' },
+  sectionBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
 });
