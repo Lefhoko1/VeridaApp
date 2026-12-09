@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet,
 import { Surface, Text } from 'react-native-paper';
 import Animated from 'react-native-reanimated';
 
-import { serif } from '../theme/fonts';
+import { display } from '../theme/fonts';
 import { palette, supporting } from '../theme/palette';
 import { contentMaxWidth, radius, shadows, spacing } from '../theme/theme';
 import { entrance } from './motion';
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   },
   panelMint: { backgroundColor: supporting.mintWash, borderColor: supporting.mintBorder },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  sectionTitle: { ...serif, color: palette.deepTeal, fontSize: 21, lineHeight: 26, letterSpacing: -0.2 },
+  sectionTitle: { ...display, color: palette.deepTeal, fontSize: 21, lineHeight: 26, letterSpacing: -0.2 },
   muted: { color: supporting.mutedText },
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },

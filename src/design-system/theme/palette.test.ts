@@ -18,26 +18,26 @@ const WCAG_AA_TEXT = 4.5;
 describe('colour palette', () => {
   it('matches the approved palette exactly', () => {
     expect(palette).toEqual({
-      deepTeal: '#1F3130',
-      teal: '#354C4C',
-      softMint: '#E5EBEA',
-      warmIvory: '#F4F5F3',
-      mutedCoral: '#F8D0B3',
+      deepTeal: '#0A3D3E',
+      teal: '#008080',
+      softMint: '#E0F7FA',
+      warmIvory: '#F4FBFC',
+      mutedCoral: '#F4A460',
     });
   });
 
   it.each([
     ['button text on teal', supporting.white, palette.teal],
     ['header text on deep teal', supporting.white, palette.deepTeal],
-    ['body text on ivory', supporting.ink, palette.warmIvory],
-    ['muted text on ivory', supporting.mutedText, palette.warmIvory],
+    ['body text on the page', supporting.ink, palette.warmIvory],
     ['muted text on white', supporting.mutedText, supporting.white],
     ['brand text on mint', palette.deepTeal, palette.softMint],
     ['coral notice text', supporting.coralText, supporting.coralWash],
-    ['success pill', supporting.success, palette.softMint],
+    // Status fills are saturated now, so the pill pairs are text on the fill, not on a pale wash.
+    ['success pill', supporting.white, supporting.success],
     ['warning pill', supporting.amberText, supporting.amberWash],
     ['neutral pill', supporting.neutralText, supporting.neutralWash],
-    ['danger pill', supporting.error, supporting.coralWash],
+    ['danger pill', supporting.white, supporting.error],
     ['snackbar error', supporting.white, supporting.error],
     ['badge on coral', palette.deepTeal, palette.mutedCoral],
     ['mint text on deep teal', palette.softMint, palette.deepTeal],
@@ -46,10 +46,14 @@ describe('colour palette', () => {
     ['header text at the bright end of the gradient', supporting.white, palette.teal],
     ['coral tile icon', supporting.coralText, supporting.coralWash],
     ['eyebrow label', supporting.eyebrowText, supporting.eyebrowWash],
-    // The sidebar and feature cards are dark evergreen. Hover and active washes are faint overlays on it.
-    ['sidebar link', supporting.navText, palette.deepTeal],
-    ['active sidebar link', supporting.onDark, palette.deepTeal],
-    ['active sidebar icon', palette.mutedCoral, palette.deepTeal],
+    ['eyebrow label on the page', supporting.eyebrowText, supporting.pageWash],
+    // The navigation bar is the brand teal, and the active item inverts to white.
+    ['nav link on the teal bar', supporting.navText, palette.teal],
+    ['nav link on hover', supporting.navText, supporting.navHover],
+    ['active nav link', palette.teal, supporting.navActive],
+    ['link text on white', palette.teal, supporting.white],
+    ['link text on the page', palette.teal, supporting.pageWash],
+    ['table header label on mint', supporting.mutedText, palette.softMint],
     ['muted text on a dark card', supporting.onDarkMuted, palette.deepTeal],
     ['unread badge', palette.deepTeal, accent.sun],
     ['tab label over the peach pill', palette.deepTeal, palette.mutedCoral],

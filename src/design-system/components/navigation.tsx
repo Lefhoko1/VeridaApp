@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { FONT_FAMILY, SERIF_FAMILY } from '../theme/fonts';
+import { FONT_FAMILY, DISPLAY_FAMILY } from '../theme/fonts';
 import { palette, supporting } from '../theme/palette';
 import { radius, shadows } from '../theme/theme';
 
@@ -24,9 +24,9 @@ export function TabIcon({ icon, activeIcon, color, focused, size = 22 }: { icon:
   );
 }
 
-const headerTitleStyle = { fontFamily: SERIF_FAMILY, fontWeight: '400', fontSize: 20 } as const;
+const headerTitleStyle = { fontFamily: DISPLAY_FAMILY, fontWeight: '400', fontSize: 20 } as const;
 
-// Shared by every stack: an ivory header with an evergreen serif title, sitting on the same wash as
+// Shared by every stack: a pale header with a deep teal title, sitting on the same wash as
 // the page so content flows up into it. The tabs add a fine line under it through HeaderBackdrop.
 export const brandHeader = {
   headerStyle: { backgroundColor: supporting.pageWash },

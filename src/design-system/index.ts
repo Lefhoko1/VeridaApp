@@ -24,6 +24,6 @@ export { PageHeader, WebShell, type ShellNavItem, type ShellNavSection } from '.
 export { PermissionChecklist, type PermissionRow } from './components/permissions';
 export { EmptyState, ErrorView, LoadingView, Notice, StatusPill, type StatusTone } from './components/status';
 export { FeedbackProvider, useFeedback } from './feedback/FeedbackProvider';
-export { serif, useBrandFonts } from './theme/fonts';
+export { display, useBrandFonts } from './theme/fonts';
 export { accent, palette, supporting } from './theme/palette';
 export { gradients, radius, shadows, spacing, veridaTheme } from './theme/theme';
