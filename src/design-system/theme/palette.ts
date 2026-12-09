@@ -55,3 +55,17 @@ export const supporting = {
   onDarkMuted: '#B2EBF2',
   darkLine: 'rgba(255, 255, 255, 0.14)',
 } as const;
+
+// The public landing page's bands, from the palest cyan to the deepest, as in the design, with the
+// two warm tones its preview chart uses. Ink on each band is deepTeal, and supporting text mutedText.
+export const bands = {
+  mint: '#E0F7FA',
+  aqua: '#B2EBF2',
+  sky: '#80DEEA',
+  lagoon: '#4DD0E1',
+  // A card's hairline on the bands, and the outline of a button on the teal.
+  cardLine: '#A9DDE4',
+  tealEdge: '#33A0A0',
+  khaki: '#C3B091',
+  sienna: '#A0522D',
+} as const;

@@ -6,7 +6,9 @@ import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEve
 import { Icon, Text, TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { accent, BrandLogo, Button, display, gradients, Kicker, palette, supporting, TextReveal } from '@/design-system';
+import { accent, BrandLogo, Button, display, gradients, Kicker, palette, supporting, TextReveal, useWideLayout } from '@/design-system';
+
+import { WideLandingScreen } from './landingWide';
 
 // The public landing page, from the Verida_Hero_Image_Right_Updated design. It describes Verida and
 // leads to registration and sign-in; it has no data of its own.
@@ -66,7 +68,14 @@ function useSize(): Size {
   return 'phone';
 }
 
-export function LandingScreen({ onGetStarted, onSignIn }: { onGetStarted: () => void; onSignIn: () => void }) {
+type LandingProps = { onGetStarted: () => void; onSignIn: () => void };
+
+// The website on a wide window follows the web design; phones and the app keep this layout.
+export function LandingScreen(props: LandingProps) {
+  return useWideLayout() ? <WideLandingScreen {...props} /> : <PhoneLandingScreen {...props} />;
+}
+
+function PhoneLandingScreen({ onGetStarted, onSignIn }: LandingProps) {
   const size = useSize();
   const { top } = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);

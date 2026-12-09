@@ -1,4 +1,4 @@
-import { accent, palette, supporting } from './palette';
+import { accent, bands, palette, supporting } from './palette';
 
 function luminance(hex: string): number {
   const channel = (offset: number) => {
@@ -60,6 +60,19 @@ describe('colour palette', () => {
     ['hero button on a dark card', palette.deepTeal, palette.mutedCoral],
     ['muted text on the page', supporting.mutedText, supporting.pageWash],
     ['user chat bubble', supporting.white, palette.deepTeal],
+    // The landing page's bands.
+    ['landing heading on mint', palette.deepTeal, bands.mint],
+    ['landing heading on aqua', palette.deepTeal, bands.aqua],
+    ['landing heading on sky', palette.deepTeal, bands.sky],
+    ['landing heading on lagoon', palette.deepTeal, bands.lagoon],
+    ['landing text on mint', supporting.mutedText, bands.mint],
+    ['landing text on aqua', supporting.mutedText, bands.aqua],
+    ['landing text on sky', supporting.mutedText, bands.sky],
+    ['landing text on lagoon', supporting.mutedText, bands.lagoon],
+    ['landing eyebrow on mint', supporting.eyebrowText, bands.mint],
+    ['landing eyebrow on aqua', supporting.eyebrowText, bands.aqua],
+    ['landing brand mark', palette.deepTeal, bands.lagoon],
+    ['landing button text on white', palette.teal, supporting.white],
   ])('%s meets WCAG AA', (_name, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
   });
