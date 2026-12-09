@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
-import { FONT_FAMILY, serif } from '../theme/fonts';
+import { FONT_FAMILY, display } from '../theme/fonts';
 import { palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
 import { CountUp, GrowBar, GrowColumn, motion, PressableScale, Reveal } from './motion';
@@ -20,7 +20,7 @@ type MetricCardProps = {
   index?: number;
 };
 
-// A statistic as in the design: small spaced capitals, a large serif figure that counts up, and a
+// A statistic as in the design: small spaced capitals, a large figure in the display face that counts up, and a
 // hairline under the label. The first card of a row is the dark feature card.
 export function MetricCard({ label, value, caption, status, onPress, index = 0 }: MetricCardProps) {
   const wide = useWideLayout();
@@ -166,9 +166,9 @@ const styles = StyleSheet.create({
   profileTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   profileText: { flex: 1, gap: 2 },
   profileTitle: { color: palette.deepTeal },
-  profileHeading: { ...serif, color: palette.deepTeal, fontSize: 26, lineHeight: 31, letterSpacing: -0.3 },
-  detailTitle: { ...serif, color: palette.deepTeal, fontSize: 20, lineHeight: 25 },
-  profileValue: { ...serif, color: palette.deepTeal, fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
+  profileHeading: { ...display, color: palette.deepTeal, fontSize: 26, lineHeight: 31, letterSpacing: -0.3 },
+  detailTitle: { ...display, color: palette.deepTeal, fontSize: 20, lineHeight: 25 },
+  profileValue: { ...display, color: palette.deepTeal, fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
   struck: { textDecorationLine: 'line-through', color: supporting.mutedText },
   detailRows: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
@@ -189,8 +189,8 @@ const styles = StyleSheet.create({
   metricLabel: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 10.5, fontWeight: '700', letterSpacing: 1.4 },
   metricLabelDark: { color: palette.mutedCoral },
   metricRule: { height: 1, width: 28, backgroundColor: palette.mutedCoral, marginVertical: 2 },
-  metricRuleDark: { backgroundColor: 'rgba(248, 208, 179, 0.5)' },
-  metricValue: { ...serif, color: palette.deepTeal, fontSize: 36, lineHeight: 42, letterSpacing: -0.6 },
+  metricRuleDark: { backgroundColor: 'rgba(244, 164, 96, 0.5)' },
+  metricValue: { ...display, color: palette.deepTeal, fontSize: 36, lineHeight: 42, letterSpacing: -0.6 },
   metricValueDark: { color: supporting.onDark },
   metricCaption: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 11.5, lineHeight: 16 },
   metricCaptionDark: { color: supporting.onDarkMuted },

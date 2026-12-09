@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, IconButton, Text } from 'react-native-paper';
 
-import { FONT_FAMILY, serif } from '../theme/fonts';
+import { FONT_FAMILY, display } from '../theme/fonts';
 import { accent, palette, supporting } from '../theme/palette';
 import { radius, spacing } from '../theme/theme';
 import { IconTile } from './art';
@@ -15,8 +15,8 @@ export type ShellNavSection = { title?: string; items: ShellNavItem[] };
 
 const SIDEBAR_WIDTH = 250;
 
-// The website's desktop layout: a dark evergreen sidebar with the brand, the current business and the
-// navigation, beside the ivory page. Only used on wide windows on the web.
+// The website's desktop layout: a deep teal sidebar with the brand, the current business and the
+// navigation, beside the pale page. Only used on wide windows on the web.
 export function WebShell({ heading, caption, sections, children }: { heading: string; caption?: string; sections: ShellNavSection[]; children: ReactNode }) {
   return (
     <View style={styles.shell}>
@@ -76,7 +76,7 @@ function NavButton({ item }: { item: ShellNavItem }) {
 }
 
 // The top of each page on the website, in place of the app's header: a fine bar with where you are,
-// then the page title in the serif, rising in word by word.
+// then the page title in the display, rising in word by word.
 export function PageHeader({ title, kicker, onBack, actions }: { title: string; kicker?: string; onBack?: () => void; actions?: ReactNode }) {
   return (
     <View>
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   sideContent: { flexGrow: 1, paddingVertical: 28, paddingHorizontal: 14, gap: spacing.xl },
   tagline: { fontFamily: FONT_FAMILY, color: supporting.onDarkMuted, fontSize: 9, fontWeight: '600', letterSpacing: 1.8, marginTop: 8 },
   bizbox: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 14, backgroundColor: supporting.bizWash, borderWidth: 1, borderColor: supporting.bizBorder, borderRadius: radius.md },
-  bizName: { ...serif, color: supporting.onDark, fontSize: 16 },
+  bizName: { ...display, color: supporting.onDark, fontSize: 16 },
   bizCaption: { fontFamily: FONT_FAMILY, color: supporting.onDarkMuted, fontSize: 11, marginTop: 3 },
   section: { gap: 2 },
   sectionTitle: { fontFamily: FONT_FAMILY, color: supporting.onDarkMuted, fontSize: 10, fontWeight: '700', letterSpacing: 1.6, paddingHorizontal: 14, marginBottom: 6 },
@@ -125,5 +125,5 @@ const styles = StyleSheet.create({
   headerInner: { width: '100%', maxWidth: pageMaxWidth, paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   back: { marginLeft: -spacing.sm, borderRadius: radius.pill },
   fill: { flex: 1 },
-  title: { ...serif, fontSize: 40, lineHeight: 46, letterSpacing: -0.5, color: palette.deepTeal },
+  title: { ...display, fontSize: 40, lineHeight: 46, letterSpacing: -0.5, color: palette.deepTeal },
 });

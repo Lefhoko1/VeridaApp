@@ -7,7 +7,7 @@ import { Icon, Text, ThemeProvider, useTheme } from 'react-native-paper';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FONT_FAMILY, serif } from '../theme/fonts';
+import { FONT_FAMILY, display } from '../theme/fonts';
 import { accent, palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
 import { BrandLogo } from './brand';
@@ -97,7 +97,7 @@ export function SceneHeader({ scene = 'owners', tagline, children }: { scene?: S
       <Animated.View style={[StyleSheet.absoluteFill, drift]}>
         <Image source={SCENES[scene]} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" transition={motion.base} />
       </Animated.View>
-      <LinearGradient colors={['rgba(31, 49, 48, 0.72)', 'rgba(31, 49, 48, 0.05)']} locations={[0, 0.75]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(10, 61, 62, 0.72)', 'rgba(10, 61, 62, 0.05)']} locations={[0, 0.75]} style={StyleSheet.absoluteFill} />
       {/* The rest of the app is light with a dark status bar; over this photo's dark top it turns light. */}
       <StatusBar style="light" />
       <View style={[styles.sceneContent, { paddingTop: top + spacing.xl }]}>
@@ -124,7 +124,7 @@ export function BrandSplash({ children }: { children?: ReactNode }) {
   );
 }
 
-// A dark evergreen feature card: the words on one side, revealed word by word in the serif, and the
+// A deep teal feature card: the words on one side, revealed word by word in the display face, and the
 // photo on the other. On a wide window the photo sits on the right; on a phone it sits under the words.
 export function HeroCard({ kicker, title, body, action, scene = 'owners' }: { kicker: string; title: string; body: string; action?: ReactNode; scene?: SceneName }) {
   const wide = useWideLayout();
@@ -149,7 +149,7 @@ export function HeroCard({ kicker, title, body, action, scene = 'owners' }: { ki
   );
 }
 
-// Buttons on the dark card turn peach with evergreen labels, so they stand out as the design's do.
+// Buttons on the dark card turn sand with deep teal labels, so they stand out as the design's do.
 function HeroAction({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const onDark = { ...theme, colors: { ...theme.colors, primary: palette.mutedCoral, onPrimary: palette.deepTeal } };
@@ -160,12 +160,12 @@ function HeroAction({ children }: { children: ReactNode }) {
   );
 }
 
-// The app's header on a phone: the page's ivory with a fine line under it.
+// The app's header on a phone: the page's pale wash with a fine line under it.
 export function HeaderBackdrop() {
   return <View style={[StyleSheet.absoluteFill, styles.headerBackdrop]} />;
 }
 
-const glass = { backgroundColor: 'rgba(255, 255, 255, 0.82)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.6)', boxShadow: '0px 12px 32px rgba(31, 49, 48, 0.18)' } as const;
+const glass = { backgroundColor: 'rgba(255, 255, 255, 0.82)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.6)', boxShadow: '0px 12px 32px rgba(10, 61, 62, 0.18)' } as const;
 
 const styles = StyleSheet.create({
   tile: { alignItems: 'center', justifyContent: 'center' },
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   heroWide: { flexDirection: 'row', minHeight: 300 },
   heroContent: { padding: 24, gap: spacing.md },
   heroContentWide: { width: '54%', paddingVertical: 40, paddingHorizontal: 40, justifyContent: 'center' },
-  heroTitle: { ...serif, color: supporting.onDark, fontSize: 30, lineHeight: 36, letterSpacing: -0.3 },
+  heroTitle: { ...display, color: supporting.onDark, fontSize: 30, lineHeight: 36, letterSpacing: -0.3 },
   heroTitleWide: { fontSize: 42, lineHeight: 48, letterSpacing: -0.6 },
   heroBody: { fontFamily: FONT_FAMILY, color: supporting.onDarkMuted, fontSize: 14, lineHeight: 23 },
   heroAction: { marginTop: spacing.xs, alignItems: 'flex-start' },
@@ -182,14 +182,14 @@ const styles = StyleSheet.create({
   heroPictureWide: { width: '46%', height: 'auto' },
   heroLabel: { position: 'absolute', left: 14, bottom: 14, paddingVertical: 12, paddingHorizontal: 16, borderRadius: radius.md, ...glass },
   heroLabelText: { fontFamily: FONT_FAMILY, fontSize: 11, color: supporting.mutedText },
-  heroLabelValue: { ...serif, fontSize: 18, color: palette.deepTeal, marginTop: 2 },
+  heroLabelValue: { ...display, fontSize: 18, color: palette.deepTeal, marginTop: 2 },
   headerBackdrop: { backgroundColor: supporting.pageWash, borderBottomWidth: 1, borderBottomColor: supporting.line },
   scene: { width: '100%', overflow: 'hidden', backgroundColor: palette.deepTeal },
   sceneFill: { flex: 1 },
   sceneContent: { paddingHorizontal: spacing.xl, gap: spacing.xs },
   sceneLabel: { position: 'absolute', left: 24, bottom: 24, paddingVertical: 16, paddingHorizontal: 20, borderRadius: radius.lg, ...glass },
   sceneLabelText: { fontFamily: FONT_FAMILY, fontSize: 12, color: supporting.mutedText },
-  sceneLabelValue: { ...serif, fontSize: 26, color: palette.deepTeal, marginTop: 2 },
+  sceneLabelValue: { ...display, fontSize: 26, color: palette.deepTeal, marginTop: 2 },
   tagline: { fontFamily: FONT_FAMILY, fontSize: 11, fontWeight: '600', letterSpacing: 1.6, color: accent.sun },
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   splashWhite: { backgroundColor: supporting.white },

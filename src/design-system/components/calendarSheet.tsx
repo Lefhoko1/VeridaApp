@@ -107,7 +107,7 @@ function CalendarBody({ title, value, clearable, onPick, onDismiss }: Omit<Calen
 const styles = StyleSheet.create({
   avoider: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   avoiderWide: { justifyContent: 'center' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(31, 49, 48, 0.5)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(10, 61, 62, 0.5)' },
   sheet: { width: '100%', maxWidth: 420, backgroundColor: supporting.white, borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl },
   dialog: { borderRadius: radius.xl, paddingBottom: spacing.lg, ...shadows.soft },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.xl, paddingRight: spacing.sm, paddingTop: spacing.sm },

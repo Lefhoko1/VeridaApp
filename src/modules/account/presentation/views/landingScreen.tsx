@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEve
 import { Icon, Text, TouchableRipple } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { accent, BrandLogo, Button, Kicker, palette, serif, supporting, TextReveal } from '@/design-system';
+import { accent, BrandLogo, Button, display, gradients, Kicker, palette, supporting, TextReveal } from '@/design-system';
 
 // The public landing page, from the Verida_Hero_Image_Right_Updated design. It describes Verida and
 // leads to registration and sign-in; it has no data of its own.
@@ -235,7 +235,7 @@ export function LandingScreen({ onGetStarted, onSignIn }: { onGetStarted: () => 
         </Section>
 
         <Section soft onLayout={remember('platform')} phone={phone}>
-          <LinearGradient colors={[palette.deepTeal, '#2A403F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, !phone && styles.previewRow, phone && styles.previewPhone]}>
+          <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.preview, !phone && styles.previewRow, phone && styles.previewPhone]}>
             <View style={styles.previewCopy}>
               <Kicker inverse>Your business at a glance</Kicker>
               <TextReveal text="A calm workspace for confident decisions." style={[styles.h2, styles.h2Left, styles.onDark]} />
@@ -338,7 +338,7 @@ function Grid({ children, columns }: { children: ReactNode[]; columns: number })
 // Frosted glass for the top bar and the floating labels, as in the design. Native platforms ignore
 // the blur and keep the translucent fill.
 const glass = { backgroundColor: 'rgba(255, 255, 255, 0.84)', backdropFilter: 'blur(14px)' } as const;
-const lift = '0px 18px 48px rgba(31, 49, 48, 0.10)';
+const lift = '0px 18px 48px rgba(10, 61, 62, 0.10)';
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: supporting.pageWash },
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   hero: { paddingTop: 48, paddingBottom: 64, gap: 32 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 56, paddingTop: 72, paddingBottom: 88 },
   heroCopy: { flex: 1, gap: 22 },
-  h1: { ...serif, fontSize: 68, lineHeight: 74, letterSpacing: -1.2, color: palette.deepTeal },
+  h1: { ...display, fontSize: 68, lineHeight: 74, letterSpacing: -1.2, color: palette.deepTeal },
   h1Tablet: { fontSize: 50, lineHeight: 56, letterSpacing: -0.8 },
   h1Phone: { fontSize: 40, lineHeight: 46, letterSpacing: -0.5 },
   h1Accent: { fontStyle: 'italic', color: supporting.mutedText },
@@ -370,25 +370,25 @@ const styles = StyleSheet.create({
   floatLabel: { position: 'absolute', bottom: 24, left: -20, paddingVertical: 16, paddingHorizontal: 20, borderRadius: 14, ...glass, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.7)', boxShadow: lift },
   floatLabelPhone: { left: 12 },
   floatText: { fontSize: 12, color: supporting.mutedText },
-  floatValue: { ...serif, fontSize: 26, color: palette.deepTeal, marginTop: 2 },
+  floatValue: { ...display, fontSize: 26, color: palette.deepTeal, marginTop: 2 },
   trust: { backgroundColor: palette.deepTeal, paddingVertical: 22 },
   trustInner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  trustTitle: { ...serif, fontSize: 18, color: supporting.onDark, marginRight: 12 },
+  trustTitle: { ...display, fontSize: 18, color: supporting.onDark, marginRight: 12 },
   trustChip: { fontSize: 12, color: supporting.onDark, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: supporting.darkLine, borderRadius: 999, overflow: 'hidden' },
   section: { paddingVertical: 96 },
   sectionPhone: { paddingVertical: 64 },
   soft: { backgroundColor: supporting.white },
   sectionHeading: { maxWidth: 680, alignSelf: 'center', alignItems: 'center', gap: 16, marginBottom: 36 },
-  h2: { ...serif, fontSize: 44, lineHeight: 50, letterSpacing: -0.6, color: palette.deepTeal, textAlign: 'center' },
+  h2: { ...display, fontSize: 44, lineHeight: 50, letterSpacing: -0.6, color: palette.deepTeal, textAlign: 'center' },
   h2Left: { textAlign: 'left' },
   body: { fontSize: 15, lineHeight: 26, color: supporting.mutedText },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -8 },
-  industry: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line, borderRadius: 14, overflow: 'hidden', boxShadow: '0px 8px 24px rgba(31, 49, 48, 0.05)' },
+  industry: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line, borderRadius: 14, overflow: 'hidden', boxShadow: '0px 8px 24px rgba(10, 61, 62, 0.05)' },
   industryImage: { width: '100%', height: 180, backgroundColor: palette.softMint },
   industryImagePhone: { height: 125 },
   industryCopy: { paddingTop: 20, paddingHorizontal: 20, paddingBottom: 24, gap: 8 },
   industryCopyPhone: { padding: 14 },
-  cardTitle: { ...serif, fontSize: 21, color: palette.deepTeal },
+  cardTitle: { ...display, fontSize: 21, color: palette.deepTeal },
   cardTitlePhone: { fontSize: 17 },
   cardBody: { fontSize: 13, lineHeight: 22, color: supporting.mutedText },
   feature: { flex: 1, paddingVertical: 28, paddingHorizontal: 24, borderWidth: 1, borderColor: supporting.line, borderRadius: 14, backgroundColor: supporting.white, gap: 10 },
@@ -407,8 +407,8 @@ const styles = StyleSheet.create({
   stepsRow: { flexDirection: 'row', gap: 24 },
   step: { flex: 1, padding: 28, alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: supporting.line },
   stepNumber: { marginBottom: 6 },
-  stepNumberText: { ...serif, fontSize: 56, lineHeight: 60, color: accent.peachDeep },
-  stepTitle: { ...serif, fontSize: 24, color: palette.deepTeal },
+  stepNumberText: { ...display, fontSize: 56, lineHeight: 60, color: accent.peachDeep },
+  stepTitle: { ...display, fontSize: 24, color: palette.deepTeal },
   preview: { borderRadius: 18, padding: 44, gap: 36 },
   previewRow: { flexDirection: 'row', alignItems: 'center' },
   previewPhone: { padding: 24 },
@@ -417,12 +417,12 @@ const styles = StyleSheet.create({
   previewBody: { color: supporting.onDarkMuted, fontSize: 14, lineHeight: 24 },
   dashboard: { flex: 1.2, backgroundColor: supporting.pageWash, borderRadius: 14, padding: 18, boxShadow: '0px 18px 45px rgba(0, 0, 0, 0.25)' },
   dashTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
-  dashTitle: { ...serif, fontSize: 18, color: palette.deepTeal },
+  dashTitle: { ...display, fontSize: 18, color: palette.deepTeal },
   dashSmall: { fontSize: 10, color: supporting.mutedText },
   kpis: { flexDirection: 'row', gap: 9 },
   kpi: { flex: 1, backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line, borderRadius: 10, padding: 13 },
   kpiLabel: { fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: supporting.mutedText },
-  kpiValue: { ...serif, fontSize: 22, color: palette.deepTeal, marginTop: 6 },
+  kpiValue: { ...display, fontSize: 22, color: palette.deepTeal, marginTop: 6 },
   kpiValuePhone: { fontSize: 16 },
   chart: { height: 150, marginTop: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: 10, borderBottomWidth: 1, borderBottomColor: supporting.axisLine },
   chartLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: supporting.gridLine },
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   dashNote: { color: supporting.mutedText, fontSize: 10, marginTop: 11 },
   cta: { borderRadius: 18, backgroundColor: palette.deepTeal, paddingVertical: 32, paddingHorizontal: 30, gap: 22 },
   ctaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 48, paddingHorizontal: 52, gap: 25 },
-  ctaTitle: { ...serif, fontSize: 38, lineHeight: 44, letterSpacing: -0.4, color: supporting.onDark, marginBottom: 9 },
+  ctaTitle: { ...display, fontSize: 38, lineHeight: 44, letterSpacing: -0.4, color: supporting.onDark, marginBottom: 9 },
   ctaBody: { fontSize: 14, color: supporting.onDarkMuted },
   footer: { borderTopWidth: 1, borderTopColor: supporting.line, paddingVertical: 34 },
   footerInner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 20 },

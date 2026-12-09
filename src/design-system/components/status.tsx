@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 import Animated from 'react-native-reanimated';
 
-import { serif } from '../theme/fonts';
+import { display } from '../theme/fonts';
 import { accent, palette, supporting } from '../theme/palette';
 import { radius, spacing } from '../theme/theme';
 import { Illustration, type IllustrationName } from './art';
@@ -104,5 +104,5 @@ const styles = StyleSheet.create({
   centered: { padding: spacing.xxl, alignItems: 'center', justifyContent: 'center', gap: spacing.md, flexGrow: 1 },
   stateText: { textAlign: 'center', color: supporting.mutedText },
   empty: { paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, alignItems: 'center', gap: spacing.sm },
-  emptyTitle: { ...serif, color: palette.deepTeal, textAlign: 'center', fontSize: 20, lineHeight: 26 },
+  emptyTitle: { ...display, color: palette.deepTeal, textAlign: 'center', fontSize: 20, lineHeight: 26 },
 });
