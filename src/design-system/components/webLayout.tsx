@@ -156,6 +156,7 @@ const styles = StyleSheet.create({
   cellText: { fontSize: 14, color: supporting.ink },
   right: { textAlign: 'right' },
   muted: { color: supporting.mutedText, textDecorationLine: 'line-through' },
-  hovered: { backgroundColor: supporting.navHover },
+  // The page tone, as in the design. Not navHover, which is the dark teal of the navigation bar.
+  hovered: { backgroundColor: supporting.pageWash },
   chevron: { width: 24, alignItems: 'flex-end' },
 });

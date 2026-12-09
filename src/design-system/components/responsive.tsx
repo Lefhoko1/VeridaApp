@@ -4,7 +4,8 @@ import { Platform, useWindowDimensions } from 'react-native';
 // The website switches to a desktop layout on a wide window. The native app, and the website on a
 // phone or narrow window, keep the mobile layout, so nothing here changes how the app looks.
 export const WIDE_MIN_WIDTH = 1024;
-export const pageMaxWidth = 1120;
+// The design lays its desktop screens out at 1440 with a 40px gutter, so content runs to 1360.
+export const pageMaxWidth = 1360;
 
 export function useWideLayout(): boolean {
   const { width } = useWindowDimensions();
