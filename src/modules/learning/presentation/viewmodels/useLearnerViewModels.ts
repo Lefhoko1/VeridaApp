@@ -60,6 +60,8 @@ export function useLearnViewModel() {
     refreshing: list.isRefetching,
     refresh: () => void queryClient.invalidateQueries({ queryKey: scope }),
     weekly,
+    // This week's lesson, once it is published and in the list.
+    weeklyLesson: lessonList.find((lesson) => lesson.id === state.data?.lessonId) ?? null,
     // A lesson's content is only visible once it has been reviewed and published.
     isAwaitingReview: state.data?.status === 'pending_review' || state.data?.status === 'changes_requested',
     canRequest: !state.data || state.data.status === 'rejected' || state.data.status === 'completed',

@@ -197,6 +197,23 @@ export function PageIntro({ description, actions, aside }: { description: string
   );
 }
 
+// A wide band in the brand teal for the one thing a page is about, such as this week's lesson, with
+// its action on the right, as in the design.
+export function FeatureBanner({ kicker, title, body, action }: { kicker: string; title: string; body?: string; action?: ReactNode }) {
+  return (
+    <View style={styles.banner}>
+      <View style={styles.bannerText}>
+        <Text style={styles.bannerKicker}>{kicker.toUpperCase()}</Text>
+        <Text style={styles.bannerTitle} accessibilityRole="header">
+          {title}
+        </Text>
+        {body ? <Text style={styles.bannerBody}>{body}</Text> : null}
+      </View>
+      {action}
+    </View>
+  );
+}
+
 type PaginationProps = {
   pager: Pager;
   // What the list holds, in the plural, for the count: "Showing 1–10 of 248 records".
@@ -298,6 +315,11 @@ const styles = StyleSheet.create({
   intro: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.lg },
   introText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, flexShrink: 1 },
   introDescription: { color: supporting.mutedText },
+  banner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xxl, padding: 40, borderRadius: radius.xxl - 4, backgroundColor: palette.teal },
+  bannerText: { flexGrow: 1, flexShrink: 1, flexBasis: 520, minWidth: 0, gap: 10 },
+  bannerKicker: { fontSize: 12, fontWeight: '600', letterSpacing: 1.9, color: supporting.white },
+  bannerTitle: { fontSize: 32, lineHeight: 37, fontWeight: '600', letterSpacing: -0.6, color: supporting.white },
+  bannerBody: { fontSize: 16, color: supporting.white },
   pager: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.lg, paddingHorizontal: spacing.lg },
   pagerText: { fontSize: 14, color: supporting.mutedText },
   pagerControls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },

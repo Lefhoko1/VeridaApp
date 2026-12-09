@@ -1,7 +1,36 @@
 import { StyleSheet, View } from 'react-native';
 import { Divider, List, Text } from 'react-native-paper';
 
-import { Button, ConfirmDialog, EmptyState, ErrorView, FormField, Kicker, LoadingView, Notice, Panel, Row, Screen, SectionHeader, SelectField, StatusPill, palette, radius, spacing, supporting, HeroCard, GrowBar, IconTile } from '@/design-system';
+import { formatDate } from '@/core/format/format';
+
+import {
+  Button,
+  Columns,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  ErrorView,
+  FeatureBanner,
+  FormField,
+  Kicker,
+  LoadingView,
+  Notice,
+  PageIntro,
+  Panel,
+  Row,
+  Screen,
+  SectionHeader,
+  SelectField,
+  StatusPill,
+  palette,
+  radius,
+  spacing,
+  supporting,
+  HeroCard,
+  GrowBar,
+  IconTile,
+  useWideLayout,
+} from '@/design-system';
 
 import { FORMAT_OPTIONS } from '../../domain/validation';
 import { useLearnerProfileViewModel, useLearnViewModel, useLessonViewModel } from '../viewmodels/useLearnerViewModels';
@@ -14,9 +43,85 @@ type LearnScreenProps = {
 
 export function LearnScreen({ onOpenLesson, onOpenPreferences, onOpenReview }: LearnScreenProps) {
   const vm = useLearnViewModel();
+  const wide = useWideLayout();
 
   if (vm.loading) return <LoadingView />;
   if (vm.error) return <ErrorView message={vm.error} onRetry={vm.refresh} />;
+
+  if (wide) {
+    const weekly = vm.weeklyLesson;
+    // The website, as in the design: this week's lesson as a teal banner, then the journey as a table
+    // beside how lessons are personalised.
+    return (
+      <Screen refreshing={vm.refreshing} onRefresh={vm.refresh}>
+        <PageIntro description="A lesson a week, shaped around your business." />
+        <FeatureBanner
+          kicker="This week"
+          title={weekly ? weekly.title : vm.isAwaitingReview ? 'Your lesson is being reviewed' : 'No lesson yet this week'}
+          body={
+            vm.isAwaitingReview
+              ? 'Weekly lessons are reviewed by the Verida learning team before they are published. We will notify you when yours is ready.'
+              : 'Personalised from your business context and learning goals'
+          }
+          action={
+            weekly && !vm.canRequest ? (
+              <Button mode="contained" buttonColor={supporting.white} textColor={palette.teal} onPress={() => onOpenLesson(weekly.id)}>
+                Open lesson
+              </Button>
+            ) : vm.canRequest ? (
+              <Button mode="contained" buttonColor={supporting.white} textColor={palette.teal} onPress={vm.requestLesson} loading={vm.requesting} disabled={vm.requesting}>
+                Prepare my lesson
+              </Button>
+            ) : vm.weekly ? (
+              <StatusPill label={vm.weekly.label} tone={vm.weekly.tone} />
+            ) : null
+          }
+        />
+        <Columns weights={[1.6, 1]}>
+          <Panel>
+            <SectionHeader title="Your learning journey" description={`${vm.progress.completed} of ${vm.progress.total} lessons completed`} />
+            {vm.progress.total > 0 ? (
+              <View style={styles.progress}>
+                <GrowBar ratio={vm.progress.completed / vm.progress.total} />
+              </View>
+            ) : null}
+            {vm.lessons.length === 0 ? (
+              <EmptyState illustration="book" title="Your published lessons will appear here." />
+            ) : (
+              <DataTable
+                embedded
+                rows={vm.lessons}
+                rowKey={(lesson) => lesson.id}
+                onRowPress={(lesson) => onOpenLesson(lesson.id)}
+                rowLabel={(lesson) => lesson.title}
+                columns={[
+                  { key: 'lesson', title: 'Lesson', flex: 2.4, render: (lesson) => <Text style={styles.strong}>{lesson.title}</Text> },
+                  { key: 'added', title: 'Added', render: (lesson) => (lesson.publishedAt ? formatDate(lesson.publishedAt.slice(0, 10)) : '—') },
+                  { key: 'status', title: 'Status', render: (lesson) => <StatusPill label={lesson.status === 'completed' ? 'Completed' : 'Start'} tone={lesson.status === 'completed' ? 'ok' : 'warn'} /> },
+                ]}
+              />
+            )}
+          </Panel>
+          <Panel>
+            <SectionHeader title="How lessons are personalised" />
+            <Text variant="bodyMedium" style={styles.muted}>
+              Each lesson draws on your business type, goals and previous learning. The Verida team reviews every lesson before it reaches you.
+            </Text>
+            <Row wrap>
+              <Button mode="contained-tonal" onPress={onOpenPreferences}>
+                My learning preferences
+              </Button>
+              {vm.canReview ? (
+                <Button icon="check-decagram-outline" onPress={onOpenReview}>
+                  Review centre
+                </Button>
+              ) : null}
+            </Row>
+          </Panel>
+        </Columns>
+      </Screen>
+    );
+  }
 
   return (
     <Screen refreshing={vm.refreshing} onRefresh={vm.refresh}>
@@ -196,6 +301,7 @@ export function LearnerProfileScreen({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   muted: { color: supporting.mutedText },
+  strong: { fontSize: 14.5, fontWeight: '600', color: palette.deepTeal },
   progress: { flexDirection: 'row' },
   activity: { gap: spacing.sm },
   lesson: {
