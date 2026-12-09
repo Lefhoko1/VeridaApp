@@ -126,6 +126,7 @@ export function useAskViewModel(initialConversationId?: string, suggestedQuestio
 
   return {
     businessName: business.name,
+    conversationId,
     messages: [...(history.data ?? []), ...messages] as LocalMessage[],
     loadingHistory: history.isLoading,
     usedRules,

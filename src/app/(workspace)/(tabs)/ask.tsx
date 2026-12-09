@@ -11,6 +11,7 @@ export default function AskRoute() {
       suggestedQuestion={q}
       onCapture={(target, prefill) => router.push({ pathname: CAPTURE_ROUTES[target], params: prefill })}
       onOpenHistory={() => router.push('/conversations')}
+      onOpenConversation={(id) => router.push({ pathname: '/conversations/[id]', params: { id } })}
     />
   );
 }
