@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Chip } from 'react-native-paper';
 
+import { useWideLayout } from '@/design-system';
 import { ActivityList } from '@/modules/operations';
 import { AllRecordsList, ExpenseList, PaymentList, SalesList } from '@/modules/records';
 
@@ -33,13 +34,20 @@ const addRecord = (type: 'sale' | 'expense' | 'activity' | 'payment') => {
 // Records and operations are separate modules. This route is where they meet on one screen.
 export default function RecordsRoute() {
   const [tab, setTab] = useState<RecordTab>('all');
-  const header = (
+  const wide = useWideLayout();
+  const chips = TABS.map((item) => (
+    <Chip key={item.value} selected={tab === item.value} showSelectedOverlay onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === item.value }}>
+      {item.label}
+    </Chip>
+  ));
+  // On a wide window every tab is shown, wrapping if need be. On a phone the row scrolls sideways.
+  const header = wide ? (
+    <View style={[styles.tabRow, styles.tabWrap]} accessibilityRole="tablist">
+      {chips}
+    </View>
+  ) : (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
-      {TABS.map((item) => (
-        <Chip key={item.value} selected={tab === item.value} showSelectedOverlay onPress={() => setTab(item.value)} accessibilityRole="tab" accessibilityState={{ selected: tab === item.value }}>
-          {item.label}
-        </Chip>
-      ))}
+      {chips}
     </ScrollView>
   );
 
@@ -75,5 +83,6 @@ export default function RecordsRoute() {
 
 const styles = StyleSheet.create({
   tabs: { flexGrow: 0, flexShrink: 0 },
-  tabRow: { gap: 6, paddingVertical: 4, alignItems: 'center' },
+  tabRow: { flexDirection: 'row', gap: 6, paddingVertical: 4, alignItems: 'center' },
+  tabWrap: { flexWrap: 'wrap', alignSelf: 'stretch' },
 });
