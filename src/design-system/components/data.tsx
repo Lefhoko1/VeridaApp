@@ -21,13 +21,15 @@ type MetricCardProps = {
   // The website: the colour of the short bar at the top of the tile. By default it follows the
   // Overview design's order.
   accentColor?: string;
+  // The website: some designs put the chip under the figure rather than beside the label.
+  statusBelow?: boolean;
 };
 
 const WEB_ACCENTS = [palette.teal, bands.sienna, palette.mutedCoral, accent.peachDeep];
 
 // A statistic as in the design: small spaced capitals, a large figure in the display face that counts up, and a
 // hairline under the label. The first card of a row is the dark feature card.
-export function MetricCard({ label, value, caption, status, onPress, index = 0, accentColor }: MetricCardProps) {
+export function MetricCard({ label, value, caption, status, onPress, index = 0, accentColor, statusBelow = false }: MetricCardProps) {
   const wide = useWideLayout();
   const dark = index === 0;
   if (wide) {
@@ -38,10 +40,15 @@ export function MetricCard({ label, value, caption, status, onPress, index = 0, 
           <View style={[styles.metricBar, { backgroundColor: accentColor ?? WEB_ACCENTS[index % WEB_ACCENTS.length] }]} />
           <View style={styles.metricTop}>
             <Text style={styles.metricLabelWeb}>{label}</Text>
-            {status ? <StatusPill label={status.label} tone={status.tone} /> : null}
+            {status && !statusBelow ? <StatusPill label={status.label} tone={status.tone} /> : null}
           </View>
           <CountUp value={value} style={styles.metricValueWeb} numberOfLines={1} adjustsFontSizeToFit />
           {caption ? <Text style={styles.metricCaptionWeb}>{caption}</Text> : null}
+          {status && statusBelow ? (
+            <View style={styles.metricChipBelow}>
+              <StatusPill label={status.label} tone={status.tone} />
+            </View>
+          ) : null}
         </PressableScale>
       </Reveal>
     );
@@ -228,6 +235,7 @@ const styles = StyleSheet.create({
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   metricLabelWeb: { flexShrink: 1, fontFamily: FONT_FAMILY, fontSize: 13.5, fontWeight: '500', color: supporting.mutedText },
   metricValueWeb: { fontFamily: FONT_FAMILY, fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.9, color: palette.deepTeal, marginTop: 6 },
+  metricChipBelow: { flexDirection: 'row' },
   metricCaptionWeb: { fontFamily: FONT_FAMILY, fontSize: 13.5, color: supporting.mutedText, marginTop: 4 },
   metricDark: { backgroundColor: palette.deepTeal, borderColor: palette.deepTeal, ...shadows.raised },
   metricLabel: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 10.5, fontWeight: '700', letterSpacing: 1.4 },

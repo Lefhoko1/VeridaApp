@@ -1,8 +1,9 @@
 import { StyleSheet, View } from 'react-native';
-import { Divider, List, Text } from 'react-native-paper';
+import { Divider, IconButton, List, Text } from 'react-native-paper';
 
 import { formatDate, toIsoDate } from '@/core/format/format';
-import { BarRow, DataTable, StatusPill, palette, spacing, supporting, useWideLayout, type StatusTone } from '@/design-system';
+import { usePagination } from '@/core/lists/pagination';
+import { BarRow, DataTable, Pagination, StatusPill, palette, spacing, supporting, useWideLayout, type StatusTone } from '@/design-system';
 
 import type { GoalStatus, TaskPriority, TaskStatus } from '../../domain/models';
 
@@ -27,15 +28,24 @@ export type TaskRowData = {
 
 const dueText = (task: TaskRowData) => (task.overdue ? `Overdue, ${formatDate(task.dueOn ?? '')}` : task.dueToday ? 'Today' : task.dueOn ? formatDate(task.dueOn) : '—');
 
-export function TaskRows({ items, onOpen, empty }: { items: TaskRowData[]; onOpen: (id: string) => void; empty: string }) {
+// The website's one chip per task, as the design draws it: what needs doing about it first, then its priority.
+function TaskChip({ task }: { task: TaskRowData }) {
+  if (task.status === 'cancelled' || task.status === 'completed') return <StatusPill label={task.statusLabel} tone={TASK_TONES[task.status]} />;
+  if (task.overdue) return <StatusPill label="Overdue" tone="danger" />;
+  if (task.status === 'blocked') return <StatusPill label={task.statusLabel} tone="khaki" />;
+  return <StatusPill label={task.priorityLabel} tone={PRIORITY_TONES[task.priority]} />;
+}
+
+export function TaskRows({ items, onOpen, empty, paged = false }: { items: TaskRowData[]; onOpen: (id: string) => void; empty: string; paged?: boolean }) {
   const wide = useWideLayout();
+  const pager = usePagination(items, items.map((task) => task.id).join(','));
   if (items.length === 0) return <Text style={partStyles.muted}>{empty}</Text>;
   if (wide) {
     // The website: a table of task, due date, owner and where it stands, as in the design.
-    return (
+    const table = (
       <DataTable
         embedded
-        rows={items}
+        rows={paged ? pager.items : items}
         rowKey={(task) => task.id}
         onRowPress={(task) => onOpen(task.id)}
         rowLabel={(task) => `${task.title}, ${dueText(task)}`}
@@ -50,13 +60,20 @@ export function TaskRows({ items, onOpen, empty }: { items: TaskRowData[]; onOpe
             flex: 1.4,
             render: (task) => (
               <View style={partStyles.rowStart}>
-                <StatusPill label={task.priorityLabel} tone={PRIORITY_TONES[task.priority]} />
-                {task.status !== 'not_started' ? <StatusPill label={task.statusLabel} tone={TASK_TONES[task.status]} /> : null}
+                <TaskChip task={task} />
               </View>
             ),
           },
         ]}
+        rowActions={(task) => <IconButton icon="dots-horizontal" size={20} iconColor={supporting.mutedText} onPress={() => onOpen(task.id)} accessibilityLabel={`Actions for ${task.title}`} style={partStyles.menuButton} />}
       />
+    );
+    if (!paged) return table;
+    return (
+      <View style={partStyles.table}>
+        {table}
+        <Pagination pager={pager} noun="tasks" />
+      </View>
     );
   }
   return (
@@ -116,6 +133,8 @@ export function formatDateTime(iso: string): string {
 }
 
 export const partStyles = StyleSheet.create({
+  table: { gap: spacing.md },
+  menuButton: { margin: 0 },
   muted: { color: supporting.mutedText, fontSize: 12, padding: spacing.xs },
   overdue: { color: supporting.error },
   struck: { textDecorationLine: 'line-through', color: supporting.mutedText },

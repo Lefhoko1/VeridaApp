@@ -29,6 +29,9 @@ import {
   SelectField,
   StatusPill,
   Columns,
+  accent,
+  bands,
+  palette,
   spacing,
   supporting,
   useWideLayout,
@@ -110,42 +113,42 @@ function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, on
   if (vm.error) return <Screen>{header}<ErrorView message={vm.error} onRetry={vm.retry} /></Screen>;
   const n = vm.numbers;
 
+  // The website: the design's buttons, without icons.
   const actions = (
     <>
       {vm.canCreateTask ? (
-        <Button mode="contained" icon="plus" compact onPress={onNewTask}>
+        <Button mode="contained" onPress={onNewTask}>
           New task
         </Button>
       ) : null}
       {vm.canCreateGoal ? (
-        <Button mode="contained-tonal" icon="flag-outline" compact onPress={onNewGoal}>
+        <Button mode="contained-tonal" onPress={onNewGoal}>
           New goal
         </Button>
       ) : null}
       {vm.canCreateTask ? (
-        <Button mode="contained-tonal" icon="creation-outline" compact onPress={onAssist}>
+        <Button mode="contained-tonal" onPress={onAssist}>
           Plan with Verida
         </Button>
       ) : null}
-      {vm.canManageSettings ? (
-        <Button icon="cog-outline" compact onPress={onOpenSettings}>
-          Plan settings
-        </Button>
-      ) : null}
+      {vm.canManageSettings ? <Button onPress={onOpenSettings}>Plan settings</Button> : null}
     </>
   );
   const mineToggle = (
-    <Button compact icon={vm.mineOnly ? 'account-check' : 'account-multiple-outline'} onPress={vm.toggleMine}>
+    <Button compact icon={wide ? undefined : vm.mineOnly ? 'account-check' : 'account-multiple-outline'} onPress={vm.toggleMine}>
       {vm.mineOnly ? 'Showing my tasks only' : 'Showing everyone’s tasks'}
     </Button>
   );
+  // The website: the Plan design's bar colours, and its chip under the figure.
   const metrics = (
     <MetricGrid>
-      <MetricCard index={0} label="Open tasks" value={formatQuantity(n?.openTasks ?? 0)} />
-      <MetricCard index={1} label="Active goals" value={formatQuantity(n?.activeGoals ?? 0)} />
-      <MetricCard index={2} label="Completed" value={formatQuantity(n?.completedInPeriod ?? 0)} caption="Last 7 days" />
+      <MetricCard index={0} label="Open tasks" value={formatQuantity(n?.openTasks ?? 0)} accentColor={wide ? palette.teal : undefined} />
+      <MetricCard index={1} label="Active goals" value={formatQuantity(n?.activeGoals ?? 0)} accentColor={wide ? palette.mutedCoral : undefined} />
+      <MetricCard index={2} label="Completed" value={formatQuantity(n?.completedInPeriod ?? 0)} caption="Last 7 days" accentColor={wide ? accent.peachDeep : undefined} />
       <MetricCard
         index={3}
+        accentColor={wide ? bands.sienna : undefined}
+        statusBelow
         label="Overdue or blocked"
         value={formatQuantity((n?.overdueTasks ?? 0) + (n?.blockedTasks ?? 0))}
         status={(n?.overdueTasks ?? 0) + (n?.blockedTasks ?? 0) > 0 ? { label: 'Needs attention', tone: 'warn' } : undefined}
@@ -155,7 +158,7 @@ function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, on
   const focus = (
     <Panel style={wide ? undefined : styles.list}>
       <SectionHeader title="Today's focus" description="Overdue and due today first, then by priority." />
-      <TaskRows items={vm.focus} onOpen={onOpenTask} empty="Nothing due. Add a task, or look at what is coming up." />
+      <TaskRows paged items={vm.focus} onOpen={onOpenTask} empty="Nothing due. Add a task, or look at what is coming up." />
     </Panel>
   );
   const suggestions = <SuggestionsPanel onAssist={onAssist} onOpenSuggestion={onOpenSuggestion} onAskVerida={onAskVerida} />;
@@ -199,7 +202,7 @@ function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, on
     // goals beside what is coming up.
     return (
       <Screen>
-        <PageIntro description="Goals, tasks and events for the business." actions={actions} />
+        <PageIntro description="Goals, tasks and events for the business. Goals, Tasks, Schedule and Progress are on the Plan board." actions={actions} />
         <View style={styles.sectionBar}>
           {header}
           {mineToggle}

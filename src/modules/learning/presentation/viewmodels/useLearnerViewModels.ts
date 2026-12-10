@@ -11,8 +11,8 @@ import type { LearnerProfile, LearnerProfileStatus, LessonCompletion, LessonStat
 import { completionSchema, learnerProfileSchema } from '../../domain/validation';
 import { useLearningDependencies } from '../di';
 
-const WEEKLY_STATUS: Record<LessonStatus, { label: string; tone: 'ok' | 'warn' | 'neutral' }> = {
-  pending_review: { label: 'Awaiting review', tone: 'warn' },
+const WEEKLY_STATUS: Record<LessonStatus, { label: string; tone: 'ok' | 'warn' | 'neutral' | 'sand' }> = {
+  pending_review: { label: 'Awaiting review', tone: 'sand' },
   changes_requested: { label: 'Being improved', tone: 'warn' },
   rejected: { label: 'Not published', tone: 'neutral' },
   published: { label: 'Ready to start', tone: 'ok' },

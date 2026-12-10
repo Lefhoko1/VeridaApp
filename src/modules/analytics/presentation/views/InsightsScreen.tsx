@@ -32,9 +32,9 @@ import { useInsightsViewModel } from '../viewmodels/useAnalyticsViewModels';
 // `chip` is the website's label for each kind, as a coloured chip in place of the icon.
 const KIND: Record<InsightKind, { label: string; icon: string; tone: TileTone; chip: StatusTone }> = {
   fact: { label: 'Observed fact', icon: 'check-circle-outline', tone: 'mint', chip: 'ok' },
-  interpretation: { label: 'Interpretation', icon: 'lightbulb-on-outline', tone: 'mint', chip: 'warn' },
+  interpretation: { label: 'Interpretation', icon: 'lightbulb-on-outline', tone: 'mint', chip: 'sand' },
   recommendation: { label: 'Recommendation', icon: 'arrow-top-right', tone: 'coral', chip: 'neutral' },
-  data_quality: { label: 'Data quality', icon: 'database-alert-outline', tone: 'neutral', chip: 'danger' },
+  data_quality: { label: 'Data quality', icon: 'database-alert-outline', tone: 'neutral', chip: 'khaki' },
 };
 
 // Plan journey 5.3: from an insight to planned actions. The routes decide where these open.
