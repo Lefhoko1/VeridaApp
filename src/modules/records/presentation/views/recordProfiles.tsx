@@ -1,7 +1,27 @@
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Divider, List, Text } from 'react-native-paper';
 
-import { AttachmentGallery, AttachmentPreview, Button, ConfirmDialog, DetailPanel, ErrorView, LoadingView, Notice, Panel, ProfileHeader, Row, Screen, SectionHeader, StatusPill, spacing, supporting } from '@/design-system';
+import {
+  AsideGroup,
+  AttachmentGallery,
+  AttachmentPreview,
+  Button,
+  ConfirmDialog,
+  DetailPanel,
+  ErrorView,
+  LoadingView,
+  MoneyTiles,
+  Notice,
+  Panel,
+  ProfileHeader,
+  Row,
+  Screen,
+  SectionHeader,
+  StatusPill,
+  spacing,
+  supporting,
+  useWideLayout,
+} from '@/design-system';
 import { formatDate, formatQuantity } from '@/core/format/format';
 
 import { CERTAINTY_OPTIONS, PRODUCT_KIND_OPTIONS } from '../../domain/validation';
@@ -16,8 +36,41 @@ type PaymentActions = { onRecordPayment: () => void; onRefund: () => void; onOpe
 // remains, all from its separate payment transactions.
 function RecordPaymentsPanel({ record, currency, voided, kind, onRecordPayment, onRefund, onOpenPayment }: { record: { saleId?: string; expenseId?: string }; currency: string; voided: boolean; kind: 'sale' | 'expense' } & PaymentActions) {
   const vm = useRecordPayments(record, currency);
+  const wide = useWideLayout();
   const b = vm.balance;
   if (!b) return null;
+  if (wide) {
+    // The website, as in the design: the figures sit above the record's facts, so here only the
+    // payments themselves, a line each, and what to do next.
+    return (
+      <Panel>
+        <SectionHeader title="Payments" description={kind === 'sale' ? 'Money actually received. An unpaid sale is not cash.' : 'Money actually paid. An unpaid expense is still owed.'} />
+        <View>
+          {vm.payments.map((payment) => (
+            <Pressable key={payment.id} onPress={() => onOpenPayment(payment.id)} accessibilityRole="button" style={styles.paymentRow}>
+              <Text style={[styles.paymentTitle, payment.voided && styles.struck]}>{payment.title}</Text>
+              <Text style={styles.paymentDate}>{formatDate(payment.occurredOn)}</Text>
+              {payment.voided ? <StatusPill label="Voided" tone="khaki" /> : <Text style={styles.paymentAmount}>{payment.amount}</Text>}
+            </Pressable>
+          ))}
+        </View>
+        {vm.canRecord && !voided && (b.canPay || b.canRefund) ? (
+          <Row wrap gap={10}>
+            {b.canPay ? (
+              <Button mode="contained" onPress={onRecordPayment}>
+                {kind === 'sale' ? 'Record money received' : 'Record a payment'}
+              </Button>
+            ) : null}
+            {b.canRefund ? (
+              <Button mode="contained-tonal" onPress={onRefund}>
+                {kind === 'sale' ? 'Refund the customer' : 'Record a supplier refund'}
+              </Button>
+            ) : null}
+          </Row>
+        ) : null}
+      </Panel>
+    );
+  }
   return (
     <Panel>
       <SectionHeader
@@ -63,6 +116,41 @@ function RecordPaymentsPanel({ record, currency, voided, kind, onRecordPayment, 
   );
 }
 
+// The website: the record's money on pale tiles under its title, as in the design.
+function PaymentTiles({ record, currency, kind }: { record: { saleId?: string; expenseId?: string }; currency: string; kind: 'sale' | 'expense' }) {
+  const vm = useRecordPayments(record, currency);
+  const b = vm.balance;
+  if (!b) return null;
+  return (
+    <MoneyTiles
+      items={[
+        { label: kind === 'sale' ? 'Sale total' : 'Expense amount', value: b.original },
+        { label: kind === 'sale' ? 'Received' : 'Paid', value: b.paid },
+        { label: 'Refunded', value: b.refunded ?? vm.zero },
+        { label: 'Outstanding', value: b.outstanding },
+      ]}
+    />
+  );
+}
+
+// The website: the narrow column beside a record, with where it stands and what can be done.
+function RecordAside({ voided, children }: { voided: boolean; children: React.ReactNode }) {
+  return (
+    <>
+      <AsideGroup label="Status">
+        <Row>
+          <StatusPill label={voided ? 'Voided' : 'Recorded'} tone={voided ? 'khaki' : 'ok'} />
+        </Row>
+      </AsideGroup>
+      <AsideGroup label="Actions">
+        <Row wrap gap={10}>
+          {children}
+        </Row>
+      </AsideGroup>
+    </>
+  );
+}
+
 const labelOf = (options: { value: string; label: string }[], value: string) => options.find((option) => option.value === value)?.label ?? value;
 
 function VoidedNotice({ reason }: { reason: string | null }) {
@@ -71,22 +159,35 @@ function VoidedNotice({ reason }: { reason: string | null }) {
 
 export function SaleProfileScreen({ saleId, onEdit, ...payments }: { saleId: string; onEdit: () => void } & PaymentActions) {
   const vm = useSaleDetailViewModel(saleId);
+  const wide = useWideLayout();
   if (vm.loading) return <LoadingView />;
   if (vm.error || !vm.sale) return <ErrorView message={vm.error ?? 'This sale could not be found.'} />;
   const { sale } = vm;
   const quantity = `${formatQuantity(sale.quantity)}${sale.unit ? ` ${sale.unit}` : ''}`;
 
+  const aside = (
+    <RecordAside voided={vm.isVoided}>
+      {vm.canEdit ? (
+        <Button mode="contained-tonal" onPress={onEdit}>
+          Edit sale
+        </Button>
+      ) : null}
+      {vm.canVoid ? <Button onPress={vm.askToVoid}>Void this sale</Button> : null}
+    </RecordAside>
+  );
+
   return (
-    <Screen>
+    <Screen aside={wide ? aside : undefined}>
       <ProfileHeader
         icon="cash-plus"
         title={sale.itemName}
         subtitle={formatDate(sale.occurredOn)}
-        value={vm.money(sale.totalAmount)}
+        value={wide ? undefined : vm.money(sale.totalAmount)}
         struckThrough={vm.isVoided}
-        status={vm.isVoided ? { label: 'Voided', tone: 'danger' } : { label: 'Recorded', tone: 'ok' }}
+        status={wide ? undefined : vm.isVoided ? { label: 'Voided', tone: 'danger' } : { label: 'Recorded', tone: 'ok' }}
       />
       {vm.isVoided ? <VoidedNotice reason={sale.voidReason} /> : null}
+      {wide ? <PaymentTiles record={{ saleId }} currency={sale.currency} kind="sale" /> : null}
       <DetailPanel
         rows={[
           { label: 'Category', value: sale.category, half: true },
@@ -103,12 +204,12 @@ export function SaleProfileScreen({ saleId, onEdit, ...payments }: { saleId: str
           <AttachmentGallery label="Receipts" files={vm.receipts} />
         </Panel>
       ) : null}
-      {vm.canEdit ? (
+      {!wide && vm.canEdit ? (
         <Button mode="contained" icon="pencil-outline" onPress={onEdit}>
           Edit sale
         </Button>
       ) : null}
-      {vm.canVoid ? (
+      {!wide && vm.canVoid ? (
         <Button onPress={vm.askToVoid} textColor={supporting.error}>
           Void this sale
         </Button>
@@ -130,23 +231,36 @@ export function SaleProfileScreen({ saleId, onEdit, ...payments }: { saleId: str
 
 export function ExpenseProfileScreen({ expenseId, onEdit, ...payments }: { expenseId: string; onEdit: () => void } & PaymentActions) {
   const vm = useExpenseDetailViewModel(expenseId);
+  const wide = useWideLayout();
   if (vm.loading) return <LoadingView />;
   if (vm.error || !vm.expense) return <ErrorView message={vm.error ?? 'This expense could not be found.'} />;
   const { expense } = vm;
   const quantity = expense.quantity === null ? null : `${formatQuantity(expense.quantity)}${expense.unit ? ` ${expense.unit}` : ''}`;
 
+  const aside = (
+    <RecordAside voided={vm.isVoided}>
+      {vm.canEdit ? (
+        <Button mode="contained-tonal" onPress={onEdit}>
+          Edit expense
+        </Button>
+      ) : null}
+      {vm.canVoid ? <Button onPress={vm.askToVoid}>Void this expense</Button> : null}
+    </RecordAside>
+  );
+
   return (
-    <Screen>
+    <Screen aside={wide ? aside : undefined}>
       <ProfileHeader
         icon="cash-minus"
         tone="coral"
         title={expense.description}
         subtitle={formatDate(expense.occurredOn)}
-        value={vm.money(expense.amount)}
+        value={wide ? undefined : vm.money(expense.amount)}
         struckThrough={vm.isVoided}
-        status={vm.isVoided ? { label: 'Voided', tone: 'danger' } : { label: 'Recorded', tone: 'ok' }}
+        status={wide ? undefined : vm.isVoided ? { label: 'Voided', tone: 'danger' } : { label: 'Recorded', tone: 'ok' }}
       />
       {vm.isVoided ? <VoidedNotice reason={expense.voidReason} /> : null}
+      {wide ? <PaymentTiles record={{ expenseId }} currency={expense.currency} kind="expense" /> : null}
       <DetailPanel
         rows={[
           { label: 'Category', value: expense.category, half: true },
@@ -164,12 +278,12 @@ export function ExpenseProfileScreen({ expenseId, onEdit, ...payments }: { expen
           <AttachmentGallery label="Receipts" files={vm.receipts} />
         </Panel>
       ) : null}
-      {vm.canEdit ? (
+      {!wide && vm.canEdit ? (
         <Button mode="contained" icon="pencil-outline" onPress={onEdit}>
           Edit expense
         </Button>
       ) : null}
-      {vm.canVoid ? (
+      {!wide && vm.canVoid ? (
         <Button onPress={vm.askToVoid} textColor={supporting.error}>
           Void this expense
         </Button>
@@ -244,3 +358,11 @@ export function ProductProfileScreen({ productId, onEdit, onRemoved }: { product
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  paymentRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 6, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: supporting.line },
+  paymentTitle: { flex: 1, minWidth: 160, fontSize: 15, color: supporting.ink },
+  paymentDate: { fontSize: 13.5, color: supporting.mutedText },
+  paymentAmount: { fontSize: 15, fontWeight: '700', color: supporting.ink },
+  struck: { textDecorationLine: 'line-through' },
+});

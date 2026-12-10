@@ -32,6 +32,8 @@ export function useAccountAccess() {
   return {
     // If the profile cannot be read, the database still protects the data, so the user is not locked out.
     blockedMessage: profile.data ? BLOCKED_MESSAGES[profile.data.accountStatus] ?? null : null,
+    // The website's top bar names whoever is signed in.
+    displayName: profile.data?.fullName || session?.email || '',
     signOut: () => signOut.mutate(),
     signingOut: signOut.isPending,
   };

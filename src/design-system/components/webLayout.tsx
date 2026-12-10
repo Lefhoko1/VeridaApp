@@ -7,6 +7,7 @@ import { PAGE_SIZES, pageButtons, type Pager } from '@/core/lists/pagination';
 import { palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
 import { useWideLayout } from './responsive';
+import { usePageCard } from './pageCard';
 
 // Layouts for the website on a wide window. On a phone, and in the app, each one hands back its
 // children unchanged, so the screens that use them look exactly as they did before.
@@ -30,13 +31,15 @@ export function Columns({ children, weights }: { children: ReactNode; weights?: 
 // Short form fields two to a row, as in the prototype's forms.
 export function FieldGrid({ children }: { children: ReactNode }) {
   const wide = useWideLayout();
+  // In the website's page card, the design's fields: as many 240-wide columns as fit.
+  const inCard = usePageCard() !== null;
   if (!wide) return <>{children}</>;
   return (
-    <View style={styles.grid}>
+    <View style={[styles.grid, inCard && styles.gridCard]}>
       {Children.toArray(children)
         .filter(Boolean)
         .map((child, index) => (
-          <View key={index} style={styles.field}>
+          <View key={index} style={inCard ? styles.fieldCard : styles.field}>
             {child}
           </View>
         ))}
@@ -437,6 +440,8 @@ const styles = StyleSheet.create({
   column: { minWidth: 0, gap: spacing.lg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.md },
   field: { flexGrow: 1, flexBasis: '45%', minWidth: 220 },
+  gridCard: { columnGap: 20, rowGap: 18 },
+  fieldCard: { flexGrow: 1, flexBasis: 240, minWidth: 240 },
   cardGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   card: { flexGrow: 1, minWidth: 280 },
   table: {

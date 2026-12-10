@@ -1,8 +1,7 @@
 import { Stack } from 'expo-router';
 
-import { WorkspaceWebShell, webHeader } from '@/composition/WebShells';
+import { WorkspaceWebShell, webPageHeader, webPageLayout, workspaceHeading, workspaceSection } from '@/composition/WebShells';
 import { brandHeader, supporting, useWideLayout } from '@/design-system';
-import { useActiveBusiness } from '@/modules/business';
 
 const SCREEN_TITLES: Record<string, string> = {
   'sales/new': 'New sale',
@@ -60,15 +59,18 @@ const SCREEN_TITLES: Record<string, string> = {
   'conversations/[id]': 'Conversation',
 };
 
+const pageHeader = webPageHeader(workspaceSection);
+const pageLayout = webPageLayout(workspaceHeading);
+
 export default function WorkspaceLayout() {
   const wide = useWideLayout();
-  const { business } = useActiveBusiness();
 
   const stack = (
     <Stack
+      screenLayout={wide ? pageLayout : undefined}
       screenOptions={{
         ...brandHeader,
-        ...(wide ? { header: webHeader(business.name) } : null),
+        ...(wide ? { header: pageHeader } : null),
         contentStyle: { backgroundColor: supporting.pageWash },
       }}
     >

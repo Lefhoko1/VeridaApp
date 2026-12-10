@@ -7,6 +7,7 @@ import { radius, shadows, spacing } from '../theme/theme';
 import { CountUp, GrowBar, GrowColumn, motion, PressableScale, Reveal } from './motion';
 import { IconTile, type TileTone } from './art';
 import { Panel } from './layout';
+import { PageHeading, useClaimHeading, usePageCard, usePageTitle } from './pageCard';
 import { useWideLayout } from './responsive';
 import { StatusPill, type StatusTone } from './status';
 
@@ -167,7 +168,28 @@ type ProfileHeaderProps = {
 };
 
 // The top of a profile page: what this is, its main figure and its state.
-export function ProfileHeader({ icon, tone, title, subtitle, value, status, struckThrough }: ProfileHeaderProps) {
+export function ProfileHeader(props: ProfileHeaderProps) {
+  const wide = useWideLayout();
+  const card = usePageCard();
+  if (wide && card) return <CardProfileHeading {...props} />;
+  return <PhoneProfileHeader {...props} />;
+}
+
+// The website's page card: the record's own heading in place of the page's, as in the design, with
+// the kind of page and its date above it.
+function CardProfileHeading({ title, subtitle, value, status, struckThrough }: ProfileHeaderProps) {
+  const page = usePageTitle();
+  useClaimHeading();
+  const eyebrow = [page?.title, subtitle].filter(Boolean).join(' · ');
+  return (
+    <View>
+      <PageHeading eyebrow={eyebrow} title={title} aside={status ? <StatusPill label={status.label} tone={status.tone} /> : undefined} />
+      {value ? <Text style={[styles.profileValueCard, struckThrough && styles.struck]}>{value}</Text> : null}
+    </View>
+  );
+}
+
+function PhoneProfileHeader({ icon, tone, title, subtitle, value, status, struckThrough }: ProfileHeaderProps) {
   return (
     <Panel>
       <View style={styles.profileTop}>
@@ -189,8 +211,29 @@ type DetailRow = { label: string; value: string | null | undefined; half?: boole
 
 // A profile's facts. A blank optional detail is left out rather than shown empty.
 export function DetailPanel({ title, rows }: { title?: string; rows: DetailRow[] }) {
+  const wide = useWideLayout();
+  const card = usePageCard();
   const shown = rows.filter((row) => row.value);
   if (shown.length === 0) return null;
+  if (wide && card) {
+    // The website's page card: the design's facts, three to a row.
+    return (
+      <Panel>
+        {title ? (
+          <Text style={styles.detailTitleCard} accessibilityRole="header">
+            {title}
+          </Text>
+        ) : null}
+        <View style={styles.factGrid}>
+          {shown.map((row) => (
+            <View key={row.label} style={styles.fact}>
+              <LabelValue label={row.label} value={row.value ?? ''} />
+            </View>
+          ))}
+        </View>
+      </Panel>
+    );
+  }
   return (
     <Panel>
       {title ? (
@@ -215,6 +258,10 @@ const styles = StyleSheet.create({
   detailTitle: { ...display, color: palette.deepTeal, fontSize: 20, lineHeight: 25 },
   profileValue: { ...display, color: palette.deepTeal, fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
   struck: { textDecorationLine: 'line-through', color: supporting.mutedText },
+  profileValueCard: { fontFamily: FONT_FAMILY, fontSize: 20, fontWeight: '600', letterSpacing: -0.4, color: palette.deepTeal, marginTop: -8 },
+  detailTitleCard: { fontFamily: FONT_FAMILY, fontSize: 15, fontWeight: '600', color: palette.deepTeal },
+  factGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, columnGap: 24 },
+  fact: { flexBasis: '28%', flexGrow: 1, minWidth: 160 },
   detailRows: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   metricSlot: { flexGrow: 1, flexBasis: '45%', minWidth: 140 },

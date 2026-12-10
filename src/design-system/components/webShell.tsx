@@ -94,26 +94,47 @@ function NavLink({ item }: { item: ShellNavItem }) {
 
 // The top of each page on the website, beside the sidebar: a white bar with where you are, then the
 // page title, rising in word by word.
-export function PageHeader({ title, kicker, onBack, actions }: { title: string; kicker?: string; onBack?: () => void; actions?: ReactNode }) {
+// The white bar along the top of the page, as in the web design: where the page sits, and on the
+// right whoever is signed in. A page drawn as a card names itself inside the card, so it leaves out
+// the large title below the bar.
+export function PageHeader({ title, kicker, onBack, actions, showTitle = true, trailing }: { title: string; kicker?: string; onBack?: () => void; actions?: ReactNode; showTitle?: boolean; trailing?: ReactNode }) {
   return (
     <View>
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
           <Text style={styles.crumb} numberOfLines={1}>
-            {kicker ? `${kicker} / ` : ''}
-            <Text style={styles.crumbCurrent}>{title}</Text>
+            {kicker ? `${kicker} / ${title}` : title}
           </Text>
+          {trailing}
         </View>
       </View>
-      <View style={styles.header}>
-        <View style={styles.headerInner}>
-          {onBack ? <IconButton icon="arrow-left" iconColor={palette.deepTeal} onPress={onBack} accessibilityLabel="Back" style={styles.back} /> : null}
-          <View style={styles.fill}>
-            <TextReveal key={title} text={title} style={styles.title} />
+      {showTitle ? (
+        <View style={styles.header}>
+          <View style={styles.headerInner}>
+            {onBack ? <IconButton icon="arrow-left" iconColor={palette.deepTeal} onPress={onBack} accessibilityLabel="Back" style={styles.back} /> : null}
+            <View style={styles.fill}>
+              <TextReveal key={title} text={title} style={styles.title} />
+            </View>
+            {actions}
           </View>
-          {actions}
         </View>
-      </View>
+      ) : null}
+    </View>
+  );
+}
+
+// The top bar's right-hand side: the signed-in person's name and a way to sign out.
+export function TopBarUser({ name, onSignOut, signingOut }: { name: string; onSignOut: () => void; signingOut?: boolean }) {
+  return (
+    <View style={styles.user}>
+      {name ? (
+        <Text style={styles.crumb} numberOfLines={1}>
+          {name}
+        </Text>
+      ) : null}
+      <Pressable onPress={onSignOut} disabled={signingOut} accessibilityRole="button" style={styles.signOut}>
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
     </View>
   );
 }
@@ -141,9 +162,11 @@ const styles = StyleSheet.create({
   bizCaption: { fontFamily: FONT_FAMILY, fontSize: 13, color: supporting.white, marginTop: 2 },
   main: { flex: 1, minWidth: 0 },
   topBar: { backgroundColor: supporting.white, boxShadow: `0px 1px 0px ${supporting.line}` },
-  topBarInner: { width: '100%', maxWidth: pageMaxWidth, marginHorizontal: 'auto', paddingHorizontal: 40, height: 64, justifyContent: 'center' },
-  crumb: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 14 },
-  crumbCurrent: { color: palette.deepTeal, fontWeight: '600' },
+  topBarInner: { width: '100%', paddingHorizontal: 40, height: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  crumb: { flexShrink: 1, fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 13.5 },
+  user: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  signOut: { paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6 },
+  signOutText: { fontFamily: FONT_FAMILY, fontSize: 13.5, fontWeight: '600', color: palette.teal },
   header: { backgroundColor: supporting.pageWash, paddingTop: 32, alignItems: 'center' },
   headerInner: { width: '100%', maxWidth: pageMaxWidth, paddingHorizontal: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   back: { marginLeft: -spacing.sm, borderRadius: radius.pill },

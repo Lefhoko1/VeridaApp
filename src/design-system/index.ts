@@ -20,7 +20,8 @@ export { Breathe, CountUp, GrowBar, PressableScale, Reveal, Skeleton, TextReveal
 export { TabIcon, brandHeader, tabBarOptions, tabBarSurface } from './components/navigation';
 export { WIDE_MIN_WIDTH, pageMaxWidth, useInShell, useWideLayout } from './components/responsive';
 export { CardGrid, Columns, DataTable, FeatureBanner, FieldGrid, PageIntro, Pagination, PillTabs, SegmentedControl, SidePanel, type TableColumn, type TableSelection, type TableSort } from './components/webLayout';
-export { PageHeader, WebShell, type ShellNavItem, type ShellNavSection } from './components/webShell';
+export { AsideGroup, MoneyTiles, PageHeading, PageTitleProvider, useClaimHeading, usePageCard, usePageTitle, type PageTitle } from './components/pageCard';
+export { PageHeader, TopBarUser, WebShell, type ShellNavItem, type ShellNavSection } from './components/webShell';
 export { PermissionChecklist, type PermissionRow } from './components/permissions';
 export { EmptyState, ErrorView, LoadingView, Notice, StatusPill, type StatusTone } from './components/status';
 export { FeedbackProvider, useFeedback } from './feedback/FeedbackProvider';
