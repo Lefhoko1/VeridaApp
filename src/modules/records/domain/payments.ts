@@ -111,7 +111,15 @@ export function describePayment(payment: Pick<Payment, 'kind' | 'direction' | 's
 // ---------------------------------------------------------------------------------------------
 // SAL-02, EXP-03: customers and suppliers.
 
-export type Party = { id: string; name: string; phone: string | null; isActive: boolean };
+export type PartyKind = 'customer' | 'supplier';
+
+export type Party = { id: string; name: string; phone: string | null; email: string | null; location: string | null; notes: string | null; isActive: boolean };
+
+export type PartyInput = { name: string; phone: string | null; email: string | null; location: string | null; notes: string | null };
+
+// Customers & Suppliers: what the business has done with each. For a customer it is sales; for a
+// supplier, purchases. Outstanding is what is still owed on them.
+export type PartySummary = { partyId: string; count: number; total: number; outstanding: number; lastOn: string | null };
 
 // ---------------------------------------------------------------------------------------------
 // REC-01 to REC-07: one list of every record, each with the columns its type needs.

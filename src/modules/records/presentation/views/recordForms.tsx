@@ -3,7 +3,7 @@ import { Checkbox, Text } from 'react-native-paper';
 
 import { AttachmentField, AttachmentsField, Button, DateField, ErrorView, FieldGrid, FormField, LoadingView, Notice, Panel, Row, Screen, SelectField, palette } from '@/design-system';
 
-import { CERTAINTY_OPTIONS, PRODUCT_KIND_OPTIONS } from '../../domain/validation';
+import { CERTAINTY_OPTIONS, PRODUCT_KIND_OPTIONS, TRACK_STOCK_OPTIONS } from '../../domain/validation';
 import { useExpenseFormViewModel, type ExpensePrefill } from '../viewmodels/useExpenseViewModels';
 import { useProductFormViewModel } from '../viewmodels/useProductViewModels';
 import type { ReceiptsViewModel } from '../viewmodels/useReceipt';
@@ -121,6 +121,17 @@ export function ExpenseFormScreen({ expenseId, prefill, onDone }: { expenseId?: 
         </FieldGrid>
         {/* EXP-06: quantity and unit describe the expense; they never multiply the amount. */}
         <Text style={styles.hint}>The amount is the total for this expense. Quantity and unit only describe it, so 5 items for P500 is P500.</Text>
+        {vm.stockProduct !== null ? (
+          <SelectField
+            label="Stock bought (optional)"
+            value={vm.stockProduct}
+            options={vm.stockProductOptions}
+            onChange={vm.setStockProduct}
+            disabled={vm.isVoided}
+            error={vm.stockNeedsQuantity ? 'Enter the quantity bought, so it is added to stock.' : undefined}
+            hint="If this bought stock you keep count of, choose it. The quantity is added to what you have."
+          />
+        ) : null}
         <SelectField label="Supplier (optional)" value={vm.supplier} options={vm.supplierOptions} onChange={vm.setSupplier} allowOther disabled={vm.isVoided} hint="Choose one, or type a new supplier under Other." />
         <FormField label="Notes (optional)" value={values.notes} onChangeText={(v) => setValue('notes', v)} error={errors.notes} multiline disabled={vm.isVoided} />
       </Panel>
@@ -156,6 +167,25 @@ export function ProductFormScreen({ productId, onDone }: { productId?: string; o
           <FormField style={styles.grow} label="Selling price" value={values.sellingPrice} onChangeText={(v) => setValue('sellingPrice', v)} error={errors.sellingPrice} keyboardType="decimal-pad" disabled={readOnly} />
         </Row>
       </Panel>
+      {values.kind === 'product' ? (
+        <Panel>
+          <SelectField
+            label="Keep count of stock?"
+            value={values.trackStock}
+            options={TRACK_STOCK_OPTIONS}
+            onChange={(v) => setValue('trackStock', v)}
+            disabled={readOnly}
+            hint="Sales take stock out and purchases bring it in, so you always know what is left."
+          />
+          {values.trackStock === 'yes' ? (
+            <Row>
+              <FormField style={styles.grow} label="Warn me when stock is at (optional)" value={values.reorderLevel} onChangeText={(v) => setValue('reorderLevel', v)} error={errors.reorderLevel} keyboardType="decimal-pad" placeholder="e.g. 10" disabled={readOnly} />
+              <FormField style={styles.grow} label="Cost price (optional)" value={values.costPrice} onChangeText={(v) => setValue('costPrice', v)} error={errors.costPrice} keyboardType="decimal-pad" disabled={readOnly} />
+            </Row>
+          ) : null}
+          {values.trackStock === 'yes' && !vm.isEditing ? <Text style={styles.hint}>Stock starts at 0. After saving, count what you have from the item&apos;s page.</Text> : null}
+        </Panel>
+      ) : null}
       <Panel>
         <AttachmentField
           label="Photo (optional)"

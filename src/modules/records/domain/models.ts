@@ -66,6 +66,8 @@ export type Expense = {
   receiptPaths: string[];
   // EXP-03: optional.
   supplierId: string | null;
+  // A purchase of stock for one product, which brings its quantity in.
+  productId: string | null;
   currency: string;
   createdAt: string;
 };
@@ -81,6 +83,7 @@ export type ExpenseInput = {
   notes: string | null;
   receiptPaths?: string[];
   supplierId?: string | null;
+  productId?: string | null;
   clientId?: string;
 };
 
@@ -103,6 +106,11 @@ export type Product = {
   sellingPrice: number;
   isActive: boolean;
   imagePath: string | null;
+  // Products & Inventory: the database keeps the level; sales take out and purchases bring in.
+  trackStock: boolean;
+  stockOnHand: number;
+  reorderLevel: number | null;
+  costPrice: number | null;
 };
 
 export type ProductInput = {
@@ -113,6 +121,10 @@ export type ProductInput = {
   unit: string;
   sellingPrice: number;
   imagePath?: string | null;
+  // Left out by imports, which leave stock settings alone.
+  trackStock?: boolean;
+  reorderLevel?: number | null;
+  costPrice?: number | null;
 };
 
 export type RecordFilter = {
@@ -120,6 +132,9 @@ export type RecordFilter = {
   categories?: string[];
   from?: string;
   to?: string;
+  // Customers & Suppliers: one party's sales or purchases.
+  customerId?: string;
+  supplierId?: string;
 };
 
 // FR-C21. Display preview only: the database generates the stored total.

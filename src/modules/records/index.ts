@@ -33,3 +33,6 @@ export { ExpenseFormScreen, ProductFormScreen, SaleFormScreen } from './presenta
 export { ExpenseProfileScreen, ProductProfileScreen, SaleProfileScreen } from './presentation/views/recordProfiles';
 export { AllRecordsList, ExpenseList, PaymentList, ProductListScreen, SalesList } from './presentation/views/recordLists';
 export { PaymentFormScreen, PaymentMethodsScreen, PaymentProfileScreen } from './presentation/views/paymentScreens';
+export { StockAdjustScreen } from './presentation/views/stockScreens';
+export { PartyFormScreen, PartyList, PartyProfileScreen } from './presentation/views/partyScreens';
+export type { PartyKind } from './domain/payments';

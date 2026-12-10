@@ -134,3 +134,95 @@ export type FlockInput = {
   acquiredOn: string | null;
   initialCount: number | null;
 };
+
+// ---------------------------------------------------------------------------------------------
+// People & Business Resources: the people who work in the business and what it owns.
+
+export type EmploymentType = 'full_time' | 'part_time' | 'casual' | 'contract' | 'family';
+export type PayPeriod = 'hour' | 'day' | 'week' | 'month';
+export type StaffStatus = 'active' | 'left';
+
+export const EMPLOYMENT_LABELS: Record<EmploymentType, string> = {
+  full_time: 'Full time',
+  part_time: 'Part time',
+  casual: 'Casual',
+  contract: 'Contract',
+  family: 'Family helper',
+};
+
+export const PAY_PERIOD_LABELS: Record<PayPeriod, string> = { hour: 'an hour', day: 'a day', week: 'a week', month: 'a month' };
+
+export type Staff = {
+  id: string;
+  fullName: string;
+  jobTitle: string | null;
+  phone: string | null;
+  employmentType: EmploymentType;
+  payAmount: number | null;
+  payPeriod: PayPeriod | null;
+  startOn: string | null;
+  endOn: string | null;
+  status: StaffStatus;
+  notes: string | null;
+};
+
+export type StaffInput = Omit<Staff, 'id'>;
+
+export type AssetKind = 'equipment' | 'vehicle' | 'building' | 'land' | 'livestock' | 'tools' | 'other';
+export type AssetCondition = 'new' | 'good' | 'fair' | 'poor' | 'out_of_service';
+export type AssetStatus = 'in_use' | 'disposed';
+
+export const ASSET_KIND_LABELS: Record<AssetKind, string> = {
+  equipment: 'Equipment',
+  vehicle: 'Vehicle',
+  building: 'Building',
+  land: 'Land',
+  livestock: 'Livestock',
+  tools: 'Tools',
+  other: 'Other',
+};
+
+export const ASSET_KIND_ICONS: Record<AssetKind, string> = {
+  equipment: 'cog-outline',
+  vehicle: 'truck-outline',
+  building: 'office-building-outline',
+  land: 'terrain',
+  livestock: 'cow',
+  tools: 'hammer-wrench',
+  other: 'package-variant-closed',
+};
+
+export const CONDITION_LABELS: Record<AssetCondition, string> = {
+  new: 'New',
+  good: 'Good',
+  fair: 'Fair',
+  poor: 'Poor',
+  out_of_service: 'Out of service',
+};
+
+export type Asset = {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  acquiredOn: string | null;
+  purchaseValue: number | null;
+  currentValue: number | null;
+  condition: AssetCondition;
+  location: string | null;
+  keeperId: string | null;
+  status: AssetStatus;
+  disposedOn: string | null;
+  notes: string | null;
+};
+
+export type AssetInput = Omit<Asset, 'id'>;
+
+// What the business owns, at today's value where known, otherwise what it cost.
+export function assetsValue(assets: Asset[]): number {
+  return assets.reduce((sum, asset) => (asset.status === 'in_use' ? sum + (asset.currentValue ?? asset.purchaseValue ?? 0) : sum), 0);
+}
+
+// Pay shown in one line, such as "P2,500 a month".
+export function describePay(staff: Pick<Staff, 'payAmount' | 'payPeriod'>, money: (amount: number) => string): string | null {
+  return staff.payAmount === null || staff.payPeriod === null ? null : `${money(staff.payAmount)} ${PAY_PERIOD_LABELS[staff.payPeriod]}`;
+}

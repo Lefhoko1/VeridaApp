@@ -22,6 +22,7 @@ import { SupabaseLearnerProfileRepository, SupabaseLessonRepository, SupabaseLes
 import { SupabaseNotificationRepository } from '@/modules/notifications/data/SupabaseNotificationRepository';
 import { SupabaseActivityRepository } from '@/modules/operations/data/SupabaseActivityRepository';
 import { SupabaseFlockRepository } from '@/modules/operations/data/SupabaseFlockRepository';
+import { SupabaseAssetRepository, SupabaseStaffRepository } from '@/modules/operations/data/SupabaseResourceRepositories';
 import { SupabaseExpenseRepository } from '@/modules/records/data/SupabaseExpenseRepository';
 import { SupabaseCategoryRepository, SupabaseProductRepository } from '@/modules/records/data/SupabaseProductRepository';
 import { SupabasePlanRepository } from '@/modules/plan/data/SupabasePlanRepository';
@@ -560,6 +561,66 @@ describe('notifications', () => {
     expect((await notifications.list()).filter((n) => !n.isRead).length).toBe(2);
     await notifications.markAllRead();
     expect((await notifications.list()).every((n) => n.isRead)).toBe(true);
+  });
+});
+
+describe('records areas', () => {
+  it('keeps stock from sales, purchases and counts (Products & Inventory)', async () => {
+    const { client } = await newUser('Stock Keeper');
+    const id = await newBusiness(client, { name: 'Stock Shop' });
+    const products = new SupabaseProductRepository(client);
+    const sales = new SupabaseSalesRepository(client);
+    const expenses = new SupabaseExpenseRepository(client);
+    await products.create(id, { kind: 'product', name: 'Bread', category: null, description: null, unit: 'loaf', sellingPrice: 12, trackStock: true, reorderLevel: 5, costPrice: 8 });
+    const [bread] = await products.list(id);
+    expect(bread).toMatchObject({ trackStock: true, stockOnHand: 0, reorderLevel: 5, costPrice: 8 });
+
+    expect(await products.adjustStock(bread!.id, { mode: 'count', quantity: 20, reason: null, occurredOn: '2026-12-01' })).toBe(20);
+    await sales.create(id, { occurredOn: '2026-12-02', productId: bread!.id, itemName: 'Bread', category: 'Bread sales', quantity: 6, unit: 'loaf', unitPrice: 12, notes: null });
+    await expenses.create(id, { occurredOn: '2026-12-03', category: 'Stock', description: 'Bread from bakery', amount: 80, quantity: 10, unit: 'loaf', certainty: 'recorded', notes: null, productId: bread!.id });
+    expect(await products.adjustStock(bread!.id, { mode: 'removed', quantity: 2, reason: 'Stale', occurredOn: '2026-12-04' })).toBe(22);
+    await expect(products.adjustStock(bread!.id, { mode: 'removed', quantity: 1, reason: null, occurredOn: '2026-12-04' })).rejects.toThrow();
+
+    expect((await products.get(bread!.id)).stockOnHand).toBe(22);
+    expect((await products.movements(bread!.id)).map((movement) => [movement.kind, movement.quantityChange, movement.quantityAfter])).toEqual([
+      ['removed', -2, 22],
+      ['purchase', 10, 24],
+      ['sale', -6, 14],
+      ['count', 20, 20],
+    ]);
+  });
+
+  it('keeps customers and suppliers with what each owes (Customers & Suppliers)', async () => {
+    const { client } = await newUser('Contact Keeper');
+    const id = await newBusiness(client, { name: 'Contact Shop' });
+    const customers = new SupabasePartyRepository(client, 'customers');
+    const sales = new SupabaseSalesRepository(client);
+    const customerId = await customers.create(id, { name: 'Mma Kgosi', phone: '71000000', email: 'kgosi@example.com', location: 'Gaborone', notes: null });
+    expect(await customers.get(customerId)).toMatchObject({ email: 'kgosi@example.com', location: 'Gaborone', isActive: true });
+
+    await sales.create(id, { occurredOn: '2026-12-02', productId: null, itemName: 'Eggs', category: 'Egg sales', quantity: 2, unit: null, unitPrice: 50, notes: null, customerId });
+    expect(await customers.summaries(id)).toEqual([{ partyId: customerId, count: 1, total: 100, outstanding: 100, lastOn: '2026-12-02' }]);
+    expect((await sales.list(id, { customerId })).map((sale) => sale.itemName)).toEqual(['Eggs']);
+
+    await customers.setActive(customerId, false);
+    expect((await customers.get(customerId)).isActive).toBe(false);
+  });
+
+  it('keeps staff and the assets they look after (People & Business Resources)', async () => {
+    const { client } = await newUser('Resource Keeper');
+    const id = await newBusiness(client, { name: 'Resource Shop' });
+    const staff = new SupabaseStaffRepository(client);
+    const assets = new SupabaseAssetRepository(client);
+    const person = { fullName: 'Neo Dube', jobTitle: 'Driver', phone: null, employmentType: 'full_time' as const, payAmount: 3000, payPeriod: 'month' as const, startOn: '2026-01-01', endOn: null, status: 'active' as const, notes: null };
+    const staffId = await staff.create(id, person);
+    const assetId = await assets.create(id, { name: 'Bakkie', kind: 'vehicle', acquiredOn: '2025-06-01', purchaseValue: 90000, currentValue: 70000, condition: 'good', location: null, keeperId: staffId, status: 'in_use', disposedOn: null, notes: null });
+    expect(await assets.get(assetId)).toMatchObject({ keeperId: staffId, currentValue: 70000 });
+
+    await staff.update(staffId, { ...person, status: 'left' });
+    const left = await staff.get(staffId);
+    expect(left.status).toBe('left');
+    expect(left.endOn).not.toBeNull();
+    expect(await staff.list(id)).toHaveLength(1);
   });
 });
 

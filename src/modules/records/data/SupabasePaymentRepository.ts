@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { SupabaseClient } from '@/core/supabase/client';
 import { assertSuccess, numeric, parseRow, parseRows } from '@/core/supabase/response';
 
-import type { Balance, Party, Payment, PaymentFilter, PaymentInput } from '../domain/payments';
+import type { Balance, Party, PartyInput, PartySummary, Payment, PaymentFilter, PaymentInput } from '../domain/payments';
 import type { PartyRepository, PaymentRepository } from '../domain/repositories';
 import { escapeForSearch, LIST_LIMIT } from './query';
 
@@ -168,9 +168,29 @@ export class SupabasePaymentRepository implements PaymentRepository {
   }
 }
 
+const PARTY_COLUMNS = 'id, name, phone, email, location, notes, is_active';
+
 const partySchema = z
-  .object({ id: z.string(), name: z.string(), phone: z.string().nullable(), is_active: z.boolean() })
-  .transform((row): Party => ({ id: row.id, name: row.name, phone: row.phone, isActive: row.is_active }));
+  .object({
+    id: z.string(),
+    name: z.string(),
+    phone: z.string().nullable(),
+    email: z.string().nullable().catch(null),
+    location: z.string().nullable().catch(null),
+    notes: z.string().nullable().catch(null),
+    is_active: z.boolean(),
+  })
+  .transform((row): Party => ({ id: row.id, name: row.name, phone: row.phone, email: row.email, location: row.location, notes: row.notes, isActive: row.is_active }));
+
+const toPartyRow = (input: PartyInput) => ({ name: input.name.trim(), phone: input.phone, email: input.email, location: input.location, notes: input.notes });
+
+const summaryRow = z.object({
+  party_id: z.string(),
+  count: numeric,
+  total: numeric,
+  outstanding: numeric,
+  last_on: z.string().nullable(),
+});
 
 // SAL-02, EXP-03: customers and suppliers share one shape.
 export class SupabasePartyRepository implements PartyRepository {
@@ -184,7 +204,40 @@ export class SupabasePartyRepository implements PartyRepository {
   }
 
   async list(businessId: string): Promise<Party[]> {
-    return parseRows(partySchema, await this.db.from(this.table).select('id, name, phone, is_active').eq('business_id', businessId).order('name').limit(500));
+    return parseRows(partySchema, await this.db.from(this.table).select(PARTY_COLUMNS).eq('business_id', businessId).order('name').limit(500));
+  }
+
+  async get(id: string): Promise<Party> {
+    return parseRow(partySchema, await this.db.from(this.table).select(PARTY_COLUMNS).eq('id', id).single());
+  }
+
+  async create(businessId: string, input: PartyInput): Promise<string> {
+    return parseRow(idSchema, await this.db.from(this.table).insert({ business_id: businessId, ...toPartyRow(input) }).select('id').single()).id;
+  }
+
+  async update(id: string, input: PartyInput): Promise<void> {
+    assertSuccess(await this.db.from(this.table).update(toPartyRow(input)).eq('id', id));
+  }
+
+  async setActive(id: string, isActive: boolean): Promise<void> {
+    assertSuccess(await this.db.from(this.table).update({ is_active: isActive }).eq('id', id));
+  }
+
+  async summaries(businessId: string): Promise<PartySummary[]> {
+    const customers = this.table === 'customers';
+    const response = await this.db.rpc(customers ? 'customer_summaries' : 'supplier_summaries', { p_business_id: businessId });
+    assertSuccess(response);
+    const rows = z.array(z.record(z.string(), z.unknown())).parse(response.data ?? []);
+    return rows.map((row) => {
+      const parsed = summaryRow.parse({
+        party_id: customers ? row.customer_id : row.supplier_id,
+        count: customers ? row.sales_count : row.purchases_count,
+        total: customers ? row.total_sales : row.total_spent,
+        outstanding: row.outstanding,
+        last_on: customers ? row.last_sale_on : row.last_purchase_on,
+      });
+      return { partyId: parsed.party_id, count: parsed.count, total: parsed.total, outstanding: parsed.outstanding, lastOn: parsed.last_on };
+    });
   }
 
   async findOrCreate(businessId: string, name: string): Promise<string> {

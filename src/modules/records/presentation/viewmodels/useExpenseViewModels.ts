@@ -73,17 +73,21 @@ export function useExpenseListViewModel() {
 }
 
 // FR-G18: values suggested by Ask Verida. The user still reviews and saves them (FR-G20).
-export type ExpensePrefill = { category?: string; description?: string; amount?: string; quantity?: string; unit?: string; occurredOn?: string };
+// supplier: a supplier's name, when the expense is started from their page.
+export type ExpensePrefill = { category?: string; description?: string; amount?: string; quantity?: string; unit?: string; occurredOn?: string; supplier?: string };
 
-export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expenseId?: string; prefill?: ExpensePrefill; onDone: () => void }) {
-  const { expenses, categories, suppliers } = useRecordsDependencies();
+export function useExpenseFormViewModel({ expenseId, prefill: { supplier: prefillSupplier, ...prefill } = {}, onDone }: { expenseId?: string; prefill?: ExpensePrefill; onDone: () => void }) {
+  const { expenses, categories, suppliers, products } = useRecordsDependencies();
   const { business, can } = useActiveBusiness();
   const feedback = useFeedback();
   const queryClient = useQueryClient();
+  // Products & Inventory: an expense can buy stock for one stocked product. null until chosen.
+  const [stockProduct, setStockProduct] = useState<string | null>(null);
+  const productList = useQuery({ queryKey: [...businessScope(business.id), 'products', 'list', { search: '' }], queryFn: () => products.list(business.id, '') });
   // Section 11: one id for this form, so saving twice records one expense.
   const [clientId] = useState(newClientId);
   // EXP-03: optional; chosen from the list or typed as a new one.
-  const [supplier, setSupplier] = useState('');
+  const [supplier, setSupplier] = useState(prefillSupplier ?? '');
   const settlement = useSettlement('expense');
   const supplierList = useQuery({ queryKey: [...businessScope(business.id), 'suppliers'], queryFn: () => suppliers.list(business.id) });
   const form = useForm(expenseFormSchema, {
@@ -152,10 +156,11 @@ export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expens
     mutationFn: async (input: ExpenseInput) => {
       const name = (supplier || existingSupplier).trim();
       const supplierId = name ? await suppliers.findOrCreate(business.id, name) : null;
+      const productId = (stockProduct ?? existing.data?.productId ?? '') || null;
       if (expenseId) {
-        await expenses.update(expenseId, { ...input, supplierId });
+        await expenses.update(expenseId, { ...input, supplierId, productId });
       } else {
-        const id = await expenses.create(business.id, { ...input, supplierId, clientId });
+        const id = await expenses.create(business.id, { ...input, supplierId, productId, clientId });
         // EXP-05, PAY-10: money paid now is its own payment, recorded after the expense.
         await settlement.record({ expenseId: id }, input.amount, input.occurredOn);
       }
@@ -171,7 +176,15 @@ export function useExpenseFormViewModel({ expenseId, prefill, onDone }: { expens
 
   const isVoided = existing.data?.status === 'voided';
 
+  const chosenProduct = stockProduct ?? existing.data?.productId ?? '';
+  const stocked = (productList.data ?? []).filter((product) => product.trackStock && (product.isActive || product.id === chosenProduct));
+
   return {
+    // Shown only when the business keeps count of something.
+    stockProduct: stocked.length > 0 ? chosenProduct : null,
+    setStockProduct: (id: string) => setStockProduct(id),
+    stockProductOptions: [{ value: '', label: 'Not stock' }, ...stocked.map((product) => ({ value: product.id, label: `${product.name} (${product.unit})` }))],
+    stockNeedsQuantity: Boolean(chosenProduct) && form.values.quantity.trim() === '',
     supplier: supplier || existingSupplier,
     setSupplier,
     supplierOptions: [{ value: '', label: 'No supplier' }, ...(supplierList.data ?? []).filter((item) => item.isActive).map((item) => ({ value: item.name, label: item.name }))],

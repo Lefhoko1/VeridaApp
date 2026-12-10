@@ -87,14 +87,15 @@ export function useSalesListViewModel() {
 }
 
 // FR-G18: values suggested by Ask Verida. The user still reviews and saves them (FR-G20).
-export type SalePrefill = { itemName?: string; category?: string; quantity?: string; unit?: string; unitPrice?: string; occurredOn?: string };
+// customer: a customer's name, when the sale is started from their page.
+export type SalePrefill = { itemName?: string; category?: string; quantity?: string; unit?: string; unitPrice?: string; occurredOn?: string; customer?: string };
 
-export function useSaleFormViewModel({ saleId, prefill, onDone }: { saleId?: string; prefill?: SalePrefill; onDone: () => void }) {
+export function useSaleFormViewModel({ saleId, prefill: { customer: prefillCustomer, ...prefill } = {}, onDone }: { saleId?: string; prefill?: SalePrefill; onDone: () => void }) {
   const { sales, categories, products, customers } = useRecordsDependencies();
   // Section 11: one id for this form, so saving twice records one sale.
   const [clientId] = useState(newClientId);
   // SAL-02: optional; chosen from the list or typed as a new one.
-  const [customer, setCustomer] = useState('');
+  const [customer, setCustomer] = useState(prefillCustomer ?? '');
   // SAL-01: a new item typed in can join the catalogue.
   const [addToCatalogue, setAddToCatalogue] = useState(false);
   const settlement = useSettlement('sale');

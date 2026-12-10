@@ -195,12 +195,13 @@ export function ActivityFormScreen({ activityId, prefill, onDone }: { activityId
   );
 }
 
-export function FlockListScreen({ onCreate, onOpen }: { onCreate: () => void; onOpen: (id: string) => void }) {
+export function FlockListScreen({ onCreate, onOpen, header }: { onCreate: () => void; onOpen: (id: string) => void; header?: ReactNode }) {
   const vm = useFlockListViewModel();
   if (vm.loading) return <LoadingView />;
   if (vm.error) return <ErrorView message={vm.error} onRetry={vm.retry} />;
   return (
     <Screen>
+      {header}
       {vm.canCreate ? (
         <Button mode="contained" icon="plus" onPress={onCreate}>
           Register a flock

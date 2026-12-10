@@ -28,14 +28,55 @@ export const expenseFormSchema = z.object({
   notes: optionalText(),
 });
 
-// FR-C36.
-export const productFormSchema = z.object({
-  kind: z.enum(['product', 'service']),
+// FR-C36. Products & Inventory: a product can keep count of its stock; a service never does.
+export const productFormSchema = z
+  .object({
+    kind: z.enum(['product', 'service']),
+    name: requiredText('Name'),
+    category: optionalText(60),
+    description: optionalText(),
+    unit: requiredText('Unit', 30),
+    sellingPrice: numberField('Selling price', { min: 0 }),
+    trackStock: z.enum(['yes', 'no']).default('no'),
+    reorderLevel: z.string().default('').pipe(optionalNumberField('Reorder level', { min: 0 })),
+    costPrice: z.string().default('').pipe(optionalNumberField('Cost price', { min: 0 })),
+  })
+  .transform(({ trackStock, ...form }) => {
+    const tracked = form.kind === 'product' && trackStock === 'yes';
+    return { ...form, trackStock: tracked, reorderLevel: tracked ? form.reorderLevel : null };
+  });
+
+export const TRACK_STOCK_OPTIONS = [
+  { value: 'no', label: 'No, I do not count it' },
+  { value: 'yes', label: 'Yes, keep count of stock' },
+];
+
+// Stock added, taken out or counted by hand. Adding or removing says why; a count is its own reason.
+export const stockAdjustSchema = z
+  .object({
+    mode: z.enum(['added', 'removed', 'count']),
+    quantity: numberField('Quantity', { min: 0 }),
+    reason: optionalText(300),
+    occurredOn: dateField,
+  })
+  .superRefine((form, context) => {
+    if (form.mode !== 'count' && form.quantity === 0) context.addIssue({ code: 'custom', path: ['quantity'], message: 'Quantity must be more than 0.' });
+    if (form.mode !== 'count' && !form.reason) context.addIssue({ code: 'custom', path: ['reason'], message: 'Say why, such as damaged, expired or a gift.' });
+  });
+
+export const STOCK_ADJUST_OPTIONS = [
+  { value: 'count', label: 'I counted it' },
+  { value: 'added', label: 'Add stock' },
+  { value: 'removed', label: 'Take stock out' },
+];
+
+// Customers & Suppliers.
+export const partyFormSchema = z.object({
   name: requiredText('Name'),
-  category: optionalText(60),
-  description: optionalText(),
-  unit: requiredText('Unit', 30),
-  sellingPrice: numberField('Selling price', { min: 0 }),
+  phone: optionalText(40),
+  email: optionalText(160).refine((value) => value === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 'Enter an email such as name@example.com.'),
+  location: optionalText(160),
+  notes: optionalText(500),
 });
 
 

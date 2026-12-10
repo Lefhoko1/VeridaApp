@@ -55,12 +55,14 @@ function fakeDependencies(): RecordsDependencies {
     },
     expenses: {} as RecordsDependencies['expenses'],
     products: {
-      list: jest.fn(async () => [{ id: 'p1', kind: 'product' as const, name: 'Tray', category: null, description: null, unit: 'tray', sellingPrice: 45, isActive: true, imagePath: null }]),
+      list: jest.fn(async () => [{ id: 'p1', kind: 'product' as const, name: 'Tray', category: null, description: null, unit: 'tray', sellingPrice: 45, isActive: true, imagePath: null, trackStock: false, stockOnHand: 0, reorderLevel: null, costPrice: null }]),
       get: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       setActive: jest.fn(),
       remove: jest.fn(),
+      adjustStock: jest.fn(),
+      movements: jest.fn(async () => []),
     },
     categories: {
       list: jest.fn(async () => ['Egg sales', 'Other']),
@@ -86,8 +88,11 @@ function fakeDependencies(): RecordsDependencies {
       addMethod: jest.fn(),
       removeMethod: jest.fn(),
     },
-    customers: { list: jest.fn(async () => [{ id: 'c1', name: 'Mma Kgosi', phone: null, isActive: true }]), findOrCreate: jest.fn(async () => 'c1') },
-    suppliers: { list: jest.fn(async () => []), findOrCreate: jest.fn(async () => 's1') },
+    customers: {
+      list: jest.fn(async () => [{ id: 'c1', name: 'Mma Kgosi', phone: null, email: null, location: null, notes: null, isActive: true }]),
+      findOrCreate: jest.fn(async () => 'c1'),
+      get: jest.fn(), create: jest.fn(), update: jest.fn(), setActive: jest.fn(), summaries: jest.fn(async () => []) },
+    suppliers: { list: jest.fn(async () => []), findOrCreate: jest.fn(async () => 's1'), get: jest.fn(), create: jest.fn(), update: jest.fn(), setActive: jest.fn(), summaries: jest.fn(async () => []) },
     activityFeed: jest.fn(async () => []),
     receipts: {
       read: jest.fn(async () => ({ occurredOn: '2026-11-02', total: 90, description: 'Egg tray', vendor: null, category: 'egg sales', quantity: 3, unit: null, unitPrice: null })),

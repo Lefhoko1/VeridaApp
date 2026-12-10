@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
 import type { SupabaseClient } from '@/core/supabase/client';
-import { assertSuccess, numeric, parseRow, parseRows } from '@/core/supabase/response';
+import { assertSuccess, nullableNumeric, numeric, parseRow, parseRows } from '@/core/supabase/response';
 
+import type { StockAdjustment, StockMovement } from '../domain/inventory';
 import type { CategoryKind, CategoryOption, Product, ProductInput } from '../domain/models';
 import type { CategoryRepository, ProductRepository } from '../domain/repositories';
 import { escapeForSearch, LIST_LIMIT } from './query';
 
-const COLUMNS = 'id, kind, name, category, description, unit, selling_price, is_active, image_path';
+const COLUMNS = 'id, kind, name, category, description, unit, selling_price, is_active, image_path, track_stock, stock_on_hand, reorder_level, cost_price';
 
 const rowSchema = z
   .object({
@@ -20,6 +21,10 @@ const rowSchema = z
     selling_price: numeric,
     is_active: z.boolean(),
     image_path: z.string().nullable(),
+    track_stock: z.boolean().catch(false),
+    stock_on_hand: numeric.catch(0),
+    reorder_level: nullableNumeric.catch(null),
+    cost_price: nullableNumeric.catch(null),
   })
   .transform(
     (row): Product => ({
@@ -32,6 +37,36 @@ const rowSchema = z
       sellingPrice: row.selling_price,
       isActive: row.is_active,
       imagePath: row.image_path,
+      trackStock: row.track_stock,
+      stockOnHand: row.stock_on_hand,
+      reorderLevel: row.reorder_level,
+      costPrice: row.cost_price,
+    }),
+  );
+
+const movementSchema = z
+  .object({
+    id: z.string(),
+    occurred_on: z.string(),
+    kind: z.enum(['sale', 'purchase', 'added', 'removed', 'count', 'correction']),
+    quantity_change: numeric,
+    quantity_after: numeric,
+    sale_id: z.string().nullable(),
+    expense_id: z.string().nullable(),
+    reason: z.string().nullable(),
+    created_at: z.string(),
+  })
+  .transform(
+    (row): StockMovement => ({
+      id: row.id,
+      occurredOn: row.occurred_on,
+      kind: row.kind,
+      quantityChange: row.quantity_change,
+      quantityAfter: row.quantity_after,
+      saleId: row.sale_id,
+      expenseId: row.expense_id,
+      reason: row.reason,
+      createdAt: row.created_at,
     }),
   );
 
@@ -44,6 +79,9 @@ const toRow = (input: ProductInput) => ({
   selling_price: input.sellingPrice,
   // Only sent when the form manages a file, so imports and older callers leave it alone.
   ...(input.imagePath !== undefined ? { image_path: input.imagePath } : {}),
+  ...(input.trackStock !== undefined ? { track_stock: input.trackStock } : {}),
+  ...(input.reorderLevel !== undefined ? { reorder_level: input.reorderLevel } : {}),
+  ...(input.costPrice !== undefined ? { cost_price: input.costPrice } : {}),
 });
 
 export class SupabaseProductRepository implements ProductRepository {
@@ -80,6 +118,31 @@ export class SupabaseProductRepository implements ProductRepository {
 
   async remove(id: string): Promise<void> {
     assertSuccess(await this.db.from('products').delete().eq('id', id));
+  }
+
+  async adjustStock(productId: string, adjustment: StockAdjustment): Promise<number> {
+    return parseRow(
+      numeric,
+      await this.db.rpc('adjust_stock', {
+        p_product_id: productId,
+        p_mode: adjustment.mode,
+        p_quantity: adjustment.quantity,
+        p_reason: adjustment.reason ?? '',
+        p_on: adjustment.occurredOn,
+      }),
+    );
+  }
+
+  async movements(productId: string): Promise<StockMovement[]> {
+    return parseRows(
+      movementSchema,
+      await this.db
+        .from('stock_movements')
+        .select('id, occurred_on, kind, quantity_change, quantity_after, sale_id, expense_id, reason, created_at')
+        .eq('product_id', productId)
+        .order('created_at', { ascending: false })
+        .limit(LIST_LIMIT),
+    );
   }
 }
 

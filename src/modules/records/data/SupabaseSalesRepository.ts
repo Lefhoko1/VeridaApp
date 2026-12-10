@@ -77,6 +77,7 @@ export class SupabaseSalesRepository implements SalesRepository {
     if (filter.categories?.length) query = query.in('category', filter.categories);
     if (filter.from) query = query.gte('occurred_on', filter.from);
     if (filter.to) query = query.lte('occurred_on', filter.to);
+    if (filter.customerId) query = query.eq('customer_id', filter.customerId);
     if (filter.search) {
       const term = escapeForSearch(filter.search);
       query = query.or(`item_name.ilike.%${term}%,notes.ilike.%${term}%`);

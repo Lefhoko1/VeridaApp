@@ -29,6 +29,7 @@ import { useExpenseDetailViewModel } from '../viewmodels/useExpenseViewModels';
 import { useProductDetailViewModel } from '../viewmodels/useProductViewModels';
 import { useRecordPayments } from '../viewmodels/usePaymentViewModels';
 import { useSaleDetailViewModel } from '../viewmodels/useSalesViewModels';
+import { StockPanel } from './stockScreens';
 
 type PaymentActions = { onRecordPayment: () => void; onRefund: () => void; onOpenPayment: (id: string) => void };
 
@@ -303,7 +304,21 @@ export function ExpenseProfileScreen({ expenseId, onEdit, ...payments }: { expen
   );
 }
 
-export function ProductProfileScreen({ productId, onEdit, onRemoved }: { productId: string; onEdit: () => void; onRemoved: () => void }) {
+export function ProductProfileScreen({
+  productId,
+  onEdit,
+  onRemoved,
+  onAdjustStock,
+  onOpenSale,
+  onOpenExpense,
+}: {
+  productId: string;
+  onEdit: () => void;
+  onRemoved: () => void;
+  onAdjustStock: () => void;
+  onOpenSale?: (id: string) => void;
+  onOpenExpense?: (id: string) => void;
+}) {
   const vm = useProductDetailViewModel({ productId, onRemoved });
   if (vm.loading) return <LoadingView />;
   if (vm.error || !vm.product) return <ErrorView message={vm.error ?? 'This item could not be found.'} />;
@@ -325,6 +340,7 @@ export function ProductProfileScreen({ productId, onEdit, onRemoved }: { product
           { label: 'Description', value: product.description },
         ]}
       />
+      <StockPanel product={product} onAdjust={onAdjustStock} onOpenSale={onOpenSale} onOpenExpense={onOpenExpense} />
       {vm.image.url ? (
         <Panel>
           <AttachmentPreview label="Photo" url={vm.image.url} isPdf={false} shape="square" />

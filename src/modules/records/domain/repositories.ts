@@ -1,5 +1,6 @@
 import type { CategoryKind, CategoryOption, Expense, ExpenseInput, Product, ProductInput, RecordFilter, Sale, SaleInput } from './models';
-import type { Balance, Party, Payment, PaymentFilter, PaymentInput } from './payments';
+import type { StockAdjustment, StockMovement } from './inventory';
+import type { Balance, Party, PartyInput, PartySummary, Payment, PaymentFilter, PaymentInput } from './payments';
 
 export interface SalesRepository {
   list(businessId: string, filter: RecordFilter): Promise<Sale[]>;
@@ -29,6 +30,9 @@ export interface ProductRepository {
   update(id: string, input: ProductInput): Promise<void>;
   setActive(id: string, isActive: boolean): Promise<void>;
   remove(id: string): Promise<void>;
+  // Products & Inventory. Returns the level on hand afterwards.
+  adjustStock(productId: string, adjustment: StockAdjustment): Promise<number>;
+  movements(productId: string): Promise<StockMovement[]>;
 }
 
 export interface CategoryRepository {
@@ -42,6 +46,12 @@ export interface PartyRepository {
   list(businessId: string): Promise<Party[]>;
   // Returns the id; an existing one with the same name is reused.
   findOrCreate(businessId: string, name: string): Promise<string>;
+  // Customers & Suppliers.
+  get(id: string): Promise<Party>;
+  create(businessId: string, input: PartyInput): Promise<string>;
+  update(id: string, input: PartyInput): Promise<void>;
+  setActive(id: string, isActive: boolean): Promise<void>;
+  summaries(businessId: string): Promise<PartySummary[]>;
 }
 
 // Sections 6 and 7. Payments are only ever added or voided, never edited.

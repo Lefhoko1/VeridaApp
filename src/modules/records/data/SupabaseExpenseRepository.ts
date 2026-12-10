@@ -7,7 +7,7 @@ import type { Expense, ExpenseInput, RecordFilter } from '../domain/models';
 import type { ExpenseRepository } from '../domain/repositories';
 import { escapeForSearch, LIST_LIMIT } from './query';
 
-const COLUMNS = 'id, occurred_on, category, description, amount, quantity, unit, certainty, notes, status, void_reason, receipt_paths, supplier_id, currency, created_at';
+const COLUMNS = 'id, occurred_on, category, description, amount, quantity, unit, certainty, notes, status, void_reason, receipt_paths, supplier_id, product_id, currency, created_at';
 
 const rowSchema = z
   .object({
@@ -24,6 +24,7 @@ const rowSchema = z
     void_reason: z.string().nullable(),
     receipt_paths: z.array(z.string()).default([]),
     supplier_id: z.string().nullable(),
+    product_id: z.string().nullable().catch(null),
     currency: z.string(),
     created_at: z.string(),
   })
@@ -42,6 +43,7 @@ const rowSchema = z
       voidReason: row.void_reason,
       receiptPaths: row.receipt_paths,
       supplierId: row.supplier_id,
+      productId: row.product_id,
       currency: row.currency,
       createdAt: row.created_at,
     }),
@@ -59,6 +61,7 @@ const toRow = (input: ExpenseInput) => ({
   // Only sent when the form manages a file, so imports and older callers leave it alone.
   ...(input.receiptPaths !== undefined ? { receipt_paths: input.receiptPaths } : {}),
   ...(input.supplierId !== undefined ? { supplier_id: input.supplierId } : {}),
+  ...(input.productId !== undefined ? { product_id: input.productId } : {}),
 });
 
 const idSchema = z.object({ id: z.string() });
@@ -75,6 +78,7 @@ export class SupabaseExpenseRepository implements ExpenseRepository {
     if (filter.categories?.length) query = query.in('category', filter.categories);
     if (filter.from) query = query.gte('occurred_on', filter.from);
     if (filter.to) query = query.lte('occurred_on', filter.to);
+    if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId);
     if (filter.search) {
       const term = escapeForSearch(filter.search);
       query = query.or(`description.ilike.%${term}%,category.ilike.%${term}%,notes.ilike.%${term}%`);

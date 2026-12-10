@@ -32,7 +32,7 @@ import { useAllRecordsViewModel, type FeedRow } from '../viewmodels/useAllRecord
 import { RecordPanel } from './recordPanel';
 import { useExpenseListViewModel } from '../viewmodels/useExpenseViewModels';
 import { usePaymentListViewModel } from '../viewmodels/usePaymentViewModels';
-import { useProductListViewModel } from '../viewmodels/useProductViewModels';
+import { STOCK_FILTER_OPTIONS, useProductListViewModel } from '../viewmodels/useProductViewModels';
 import type { useRecordFilters } from '../viewmodels/useRecordFilters';
 import { useSalesListViewModel } from '../viewmodels/useSalesViewModels';
 
@@ -55,7 +55,7 @@ type ListShellProps = {
   intro?: ReactNode;
 };
 
-function ListShell({ searchPlaceholder, search, onSearch, actions, loading, error, onRetry, refreshing, onRefresh, isEmpty, empty, children, header, filters, intro }: ListShellProps) {
+export function ListShell({ searchPlaceholder, search, onSearch, actions, loading, error, onRetry, refreshing, onRefresh, isEmpty, empty, children, header, filters, intro }: ListShellProps) {
   const wide = useWideLayout();
   if (wide) {
     // The website: search, filters and actions on one toolbar, then a table that brings its own frame.
@@ -542,11 +542,52 @@ function RecordRow({ title, subtitle, amount, voided, pill, onPress }: { title: 
   );
 }
 
-export function ProductListScreen({ onCreate, onOpen }: { onCreate: () => void; onOpen: (id: string) => void }) {
+// Products & Inventory: the catalogue, with what is in stock and what needs buying.
+export function ProductListScreen({ onCreate, onOpen, header }: { onCreate: () => void; onOpen: (id: string) => void; header?: ReactNode }) {
   const vm = useProductListViewModel();
   const wide = useWideLayout();
+  const stockFigures = vm.stock ? (
+    <View style={styles.filterCard}>
+      <View style={styles.tiles}>
+        <View style={styles.tile}>
+          <Text variant="labelMedium" style={styles.tileLabel}>Items you keep count of</Text>
+          <Text variant="titleLarge" style={styles.amount}>{vm.stock.stockedCount}</Text>
+        </View>
+        <View style={styles.tile}>
+          <Text variant="labelMedium" style={styles.tileLabel}>Need restocking</Text>
+          <Text variant="titleLarge" style={[styles.amount, vm.stock.restockCount > 0 && styles.warnFigure]}>{vm.stock.restockCount}</Text>
+        </View>
+        <View style={styles.tile}>
+          <Text variant="labelMedium" style={styles.tileLabel}>Stock value at cost</Text>
+          <Text variant="titleLarge" style={styles.amount}>{vm.money(vm.stock.value)}</Text>
+        </View>
+      </View>
+      {vm.stock.restock.length > 0 ? (
+        <Text style={styles.restockLine}>
+          Running low: {vm.stock.restock.map((product) => `${product.name} (${vm.stockOf(product).text})`).join(', ')}
+        </Text>
+      ) : null}
+    </View>
+  ) : null;
+  const stockFilter = vm.stock ? <SelectField label="Show" hideLabel={wide} value={vm.stockFilter} options={STOCK_FILTER_OPTIONS} onChange={(value) => vm.setStockFilter(value as typeof vm.stockFilter)} /> : null;
   return (
     <ListShell
+      header={
+        wide && stockFigures ? (
+          <>
+            {header}
+            {stockFigures}
+          </>
+        ) : (
+          header
+        )
+      }
+      filters={wide ? (stockFilter ? <View style={styles.typeFilter}>{stockFilter}</View> : null) : (
+        <>
+          {stockFigures ? <Panel>{stockFigures}</Panel> : null}
+          {stockFilter}
+        </>
+      )}
       searchPlaceholder="Search products and services"
       search={vm.search}
       onSearch={vm.setSearch}
@@ -554,7 +595,13 @@ export function ProductListScreen({ onCreate, onOpen }: { onCreate: () => void; 
       error={vm.error}
       onRetry={vm.retry}
       isEmpty={vm.items.length === 0}
-      empty={<EmptyState illustration="retail" title="Nothing here yet." description="Add what you sell, so sales capture takes one tap." />}
+      empty={
+        vm.stockFilter === 'restock' ? (
+          <EmptyState illustration="retail" title="Nothing needs restocking." description="Everything you keep count of is above its warning level." />
+        ) : (
+          <EmptyState illustration="retail" title="Nothing here yet." description="Add what you sell, so sales capture takes one tap." />
+        )
+      }
       actions={
         vm.canManage ? (
           <Button mode="contained" icon="plus" onPress={onCreate}>
@@ -582,8 +629,16 @@ export function ProductListScreen({ onCreate, onOpen }: { onCreate: () => void; 
               ),
             },
             { key: 'kind', title: 'Type', render: (product) => (product.kind === 'service' ? 'Service' : 'Product') },
-            { key: 'unit', title: 'Unit', render: (product) => product.unit },
-            { key: 'status', title: 'Status', render: (product) => <StatusPill label={product.isActive ? 'Active' : 'Inactive'} tone={product.isActive ? 'ok' : 'neutral'} /> },
+            { key: 'stock', title: 'In stock', render: (product) => vm.stockOf(product).text },
+            {
+              key: 'status',
+              title: 'Status',
+              render: (product) => {
+                const stock = vm.stockOf(product);
+                if (!product.isActive) return <StatusPill label="Inactive" tone="neutral" />;
+                return stock.state === 'low' || stock.state === 'out' ? <StatusPill label={stock.label} tone={stock.tone} /> : <StatusPill label="Active" tone="ok" />;
+              },
+            },
             { key: 'price', title: 'Selling price', render: (product) => <Text style={styles.amount}>{vm.money(product.sellingPrice)}</Text>, align: 'right', flex: 1.2 },
           ]}
         />
@@ -592,10 +647,14 @@ export function ProductListScreen({ onCreate, onOpen }: { onCreate: () => void; 
           {index > 0 ? <Divider /> : null}
           <List.Item
             title={product.name}
-            description={`${vm.money(product.sellingPrice)} per ${product.unit}`}
+            description={[`${vm.money(product.sellingPrice)} per ${product.unit}`, product.trackStock ? `${vm.stockOf(product).text} in stock` : null].filter(Boolean).join(' · ')}
             onPress={() => onOpen(product.id)}
             left={() => <Thumbnail uri={vm.imageFor(product)} size={40} fallbackIcon={product.kind === 'service' ? 'room-service-outline' : 'tag-outline'} />}
-            right={() => (product.isActive ? null : <StatusPill label="Inactive" tone="neutral" />)}
+            right={() => {
+              const stock = vm.stockOf(product);
+              if (!product.isActive) return <StatusPill label="Inactive" tone="neutral" />;
+              return stock.state === 'low' || stock.state === 'out' ? <StatusPill label={stock.label} tone={stock.tone} /> : null;
+            }}
           />
         </View>
       ))}
@@ -623,6 +682,8 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexGrow: 1, flexBasis: '45%', backgroundColor: palette.softMint, borderRadius: radius.xl, paddingVertical: 14, paddingHorizontal: 16 },
   tileLabel: { color: supporting.mutedText },
+  warnFigure: { color: supporting.coralText },
+  restockLine: { color: supporting.coralText, marginTop: spacing.sm },
   tileValue: { fontSize: 20, fontWeight: '600', letterSpacing: -0.4, color: palette.deepTeal },
   facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },

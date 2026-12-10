@@ -146,3 +146,52 @@ export const flockFormSchema = z.object({
   acquiredOn: z.string().trim().pipe(z.union([z.literal('').transform(() => null), dateField])),
   initialCount: optionalNumberField('Starting count', { min: 0 }),
 });
+
+// People & Business Resources.
+const optionalDate = z.string().trim().pipe(z.union([z.literal('').transform(() => null), dateField]));
+
+export const staffFormSchema = z
+  .object({
+    fullName: requiredText('Name'),
+    jobTitle: optionalText(80),
+    phone: optionalText(40),
+    employmentType: z.enum(['full_time', 'part_time', 'casual', 'contract', 'family']),
+    payAmount: optionalNumberField('Pay', { min: 0 }),
+    payPeriod: z.enum(['', 'hour', 'day', 'week', 'month']).transform((value) => (value === '' ? null : value)),
+    startOn: optionalDate,
+    endOn: optionalDate,
+    status: z.enum(['active', 'left']),
+    notes: optionalText(500),
+  })
+  .superRefine((form, context) => {
+    if (form.payAmount !== null && form.payPeriod === null) context.addIssue({ code: 'custom', path: ['payPeriod'], message: 'Say how often this is paid.' });
+    if (form.payAmount === null && form.payPeriod !== null) context.addIssue({ code: 'custom', path: ['payAmount'], message: 'Enter the pay, or leave how often empty.' });
+    if (form.startOn && form.endOn && form.endOn < form.startOn) context.addIssue({ code: 'custom', path: ['endOn'], message: 'The last day cannot be before the first.' });
+  });
+
+export const assetFormSchema = z
+  .object({
+    name: requiredText('Name'),
+    kind: z.enum(['equipment', 'vehicle', 'building', 'land', 'livestock', 'tools', 'other']),
+    acquiredOn: optionalDate,
+    purchaseValue: optionalNumberField('What it cost', { min: 0 }),
+    currentValue: optionalNumberField('What it is worth now', { min: 0 }),
+    condition: z.enum(['new', 'good', 'fair', 'poor', 'out_of_service']),
+    location: optionalText(120),
+    keeperId: z.string().transform(emptyToNull),
+    status: z.enum(['in_use', 'disposed']),
+    disposedOn: optionalDate,
+    notes: optionalText(500),
+  })
+  .superRefine((form, context) => {
+    if (form.status === 'disposed' && !form.disposedOn) context.addIssue({ code: 'custom', path: ['disposedOn'], message: 'Enter when it was sold or got rid of.' });
+  })
+  .transform((form) => ({ ...form, disposedOn: form.status === 'disposed' ? form.disposedOn : null }));
+
+export const PAY_PERIOD_OPTIONS = [
+  { value: '', label: 'Not set' },
+  { value: 'hour', label: 'Per hour' },
+  { value: 'day', label: 'Per day' },
+  { value: 'week', label: 'Per week' },
+  { value: 'month', label: 'Per month' },
+];

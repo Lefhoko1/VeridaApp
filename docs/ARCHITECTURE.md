@@ -37,8 +37,8 @@ No mocking of Supabase is needed to test a ViewModel. See `useSaleFormViewModel.
 | --- | --- | --- | --- | --- |
 | `account` | A | `identity` | Identity, profile, account status | Business records |
 | `business` | B | `business` | Business profile, membership, invitations | Authentication |
-| `records` | C | `records` | Sales, expenses, products | KPI interpretation |
-| `operations` | D | `operations` | Flocks and industry activity records | User identity |
+| `records` | C | `records` | Sales, expenses, payments, products and their stock, customers and suppliers | KPI interpretation |
+| `operations` | D | `operations` | Flocks, industry activity records, staff and assets | User identity (staff are not members who log in) |
 | `analytics` | E | `analytics` | KPIs, trends, insights | Conversational AI |
 | `learning` | F | `learning` | Content, lessons, review, progress | Record calculations |
 | `assistant` | G | `assistant` | Conversations, AI gateway | Authoritative figures |
@@ -95,6 +95,8 @@ Each module has its own Postgres schema and its own migration file. A module's t
 ### Extending the platform
 
 Industries are data, not code. Each business type (`platform.industries`, a subcategory in the Business Taxonomy) belongs to a main category in `platform.business_categories`. Staff add both on the Business types screen. A new type automatically gets the shared financial KPIs, and its own rows in `record_categories`, `activity_types` and `industry_kpis` add the rest. Forms, categories and dashboards adapt without any app change. Only a genuinely new kind of calculation needs a new `formula` in `analytics.evaluate_kpi`.
+
+Stock is written only by the database. `records.move_stock` is the one writer of `records.products.stock_on_hand`, called by the `stock_from_sale` and `stock_from_expense` triggers and by `records.adjust_stock`, and each change leaves a row in `records.stock_movements`, which clients can only read. The Records tab route in `src/app` is where the records and operations modules meet: it draws the four Records areas and hands staff, assets and flocks to the operations module's `ResourcesList`.
 
 Activity types belong to an activity group (`platform.activity_groups`) and can carry extra form fields (`platform.activity_type_fields`), which the app draws as a form and the database checks in `operations.check_activity_details`. `operations.business_activity_types` gives a business everything its forms need, and owners switch types on or off with `operations.set_activity_type_enabled`. An activity's lifecycle lives in `status`, where `recorded` means completed, so every measure, which counts only recorded rows, ignores planned and cancelled work. Activities link to sales, expenses and products through a `RelatedRecordsSource` port that `src/composition` connects to the records module.
 
