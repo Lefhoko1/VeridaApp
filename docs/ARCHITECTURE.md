@@ -39,7 +39,7 @@ No mocking of Supabase is needed to test a ViewModel. See `useSaleFormViewModel.
 | `business` | B | `business` | Business profile, membership, invitations | Authentication |
 | `records` | C | `records` | Sales, expenses, payments, products and their stock, customers and suppliers | KPI interpretation |
 | `operations` | D | `operations` | Flocks, industry activity records, staff and assets | User identity (staff are not members who log in) |
-| `analytics` | E | `analytics` | KPIs, trends, insights | Conversational AI |
+| `analytics` | E | `analytics` | KPIs, trends, breakdowns, health checks, insights | Conversational AI |
 | `learning` | F | `learning` | Content, lessons, review, progress | Record calculations |
 | `assistant` | G | `assistant` | Conversations, AI gateway | Authoritative figures |
 | `notifications` | H | `notifications` | Delivery and preferences | Business decisions |

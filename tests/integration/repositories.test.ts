@@ -624,6 +624,24 @@ describe('records areas', () => {
   });
 });
 
+describe('insights areas', () => {
+  it('breaks sales down and summarises customers, resources and the plan', async () => {
+    const { client } = await newUser('Insight Reader');
+    const id = await newBusiness(client, { name: 'Insight Shop' });
+    const analytics = new SupabaseAnalyticsRepository(client);
+    const sales = new SupabaseSalesRepository(client);
+    const customers = new SupabasePartyRepository(client, 'customers');
+    const customerId = await customers.findOrCreate(id, 'Mma Kgosi');
+    await sales.create(id, { occurredOn: '2026-10-05', productId: null, itemName: 'Eggs', category: 'Egg sales', quantity: 2, unit: null, unitPrice: 50, notes: null, customerId });
+    await sales.create(id, { occurredOn: '2026-10-06', productId: null, itemName: 'Eggs', category: 'Egg sales', quantity: 1, unit: null, unitPrice: 50, notes: null, customerId });
+
+    expect(await analytics.breakdown(id, RANGE, 'customer')).toEqual([{ label: 'Mma Kgosi', total: 150, entries: 2 }]);
+    expect(await analytics.salesSummary(id, RANGE)).toEqual({ salesCount: 2, averageSale: 75, customersBuying: 1, repeatCustomers: 1, newCustomers: 1, salesWithoutCustomer: 0 });
+    expect(await analytics.resourceSummary(id)).toMatchObject({ stockedItems: 0, assetsInUse: 0, activeStaff: 0, monthlyPay: null });
+    expect(await analytics.planSummary(id)).toMatchObject({ openTasks: 0, overdueTasks: 0, lastReviewOn: null });
+  });
+});
+
 describe('plan', () => {
   it('groups some tasks in a project and leaves the rest on their own (Tasks & Projects)', async () => {
     const { client } = await newUser('Project Planner');
