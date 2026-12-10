@@ -4,6 +4,7 @@ import { useFeedback } from '@/design-system';
 import { useAccountAccess, useCurrentUser, useSession } from '@/modules/account';
 
 import type { PlatformPermission } from '../../domain/models';
+import { ROLE_OPTIONS } from '../../domain/validation';
 import { useAdministrationDependencies } from '../di';
 
 // Decides which screens to offer. The database independently refuses anyone without the role.
@@ -32,6 +33,10 @@ export function usePlatformAccess() {
   return {
     loading: Boolean(userId) && myRoles.isPending,
     hasPlatformRole: (myRoles.data ?? []).length > 0,
+    // The website's top bar names the person's role on the Verida team.
+    roleLabel: ROLE_OPTIONS.filter((option) => (myRoles.data ?? []).some((role) => role === option.value))
+      .map((option) => option.label)
+      .join(', '),
     can: (permission: PlatformPermission) => held.includes(permission),
     recheck: async () => {
       await myPermissions.refetch();

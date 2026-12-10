@@ -21,17 +21,32 @@ export const SIDEBAR_WIDTH = 248;
 // The website's desktop layout, as in the web design: a teal sidebar with the brand, the main
 // destinations, each later section under its small heading, and the current business at the foot,
 // beside the page. Only used on wide windows on the web. The first section has no heading.
-export function WebShell({ heading, caption, onHeadingPress, sections, children }: { heading: string; caption?: string; onHeadingPress?: () => void; sections: ShellNavSection[]; children: ReactNode }) {
+// The Verida team's area is drawn with a line under the brand and a link back to the business at the
+// foot in place of the business box.
+type WebShellProps = {
+  heading: string;
+  caption?: string;
+  onHeadingPress?: () => void;
+  sections: ShellNavSection[];
+  children: ReactNode;
+  brandCaption?: string;
+  foot?: ShellNavItem | null;
+};
+
+export function WebShell({ heading, caption, onHeadingPress, sections, children, brandCaption, foot }: WebShellProps) {
   const [primary, ...rest] = sections;
   return (
     <View style={styles.shell}>
       <View style={styles.sidebar} role="navigation" aria-label="Main navigation">
-        <ScrollView style={styles.fill} contentContainerStyle={styles.sidebarInner} showsVerticalScrollIndicator={false}>
-          <View style={styles.brand} accessibilityRole="header" aria-label="Verida">
-            <View style={styles.mark}>
-              <Text style={styles.markText}>V</Text>
+        <ScrollView style={styles.fill} contentContainerStyle={[styles.sidebarInner, foot !== undefined && styles.sidebarTeam]} showsVerticalScrollIndicator={false}>
+          <View style={styles.brandBlock}>
+            <View style={styles.brand} accessibilityRole="header" aria-label="Verida">
+              <View style={styles.mark}>
+                <Text style={styles.markText}>V</Text>
+              </View>
+              <Text style={styles.brandName}>Verida</Text>
             </View>
-            <Text style={styles.brandName}>Verida</Text>
+            {brandCaption ? <Text style={styles.brandCaption}>{brandCaption}</Text> : null}
           </View>
           <NavGroup items={primary?.items ?? []} />
           {rest.map((section, index) => (
@@ -40,16 +55,24 @@ export function WebShell({ heading, caption, onHeadingPress, sections, children 
               <NavGroup items={section.items} />
             </View>
           ))}
-          <Pressable style={styles.bizbox} onPress={onHeadingPress} disabled={!onHeadingPress} role={onHeadingPress ? 'link' : undefined}>
-            <Text style={styles.bizName} numberOfLines={1}>
-              {heading}
-            </Text>
-            {caption ? (
-              <Text style={styles.bizCaption} numberOfLines={1}>
-                {caption}
+          {foot !== undefined ? (
+            foot ? (
+              <View style={styles.foot}>
+                <NavLink item={foot} />
+              </View>
+            ) : null
+          ) : (
+            <Pressable style={styles.bizbox} onPress={onHeadingPress} disabled={!onHeadingPress} role={onHeadingPress ? 'link' : undefined}>
+              <Text style={styles.bizName} numberOfLines={1}>
+                {heading}
               </Text>
-            ) : null}
-          </Pressable>
+              {caption ? (
+                <Text style={styles.bizCaption} numberOfLines={1}>
+                  {caption}
+                </Text>
+              ) : null}
+            </Pressable>
+          )}
         </ScrollView>
       </View>
       <View style={styles.main} role="main">
@@ -144,7 +167,11 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   sidebar: { width: SIDEBAR_WIDTH, flexShrink: 0, backgroundColor: palette.teal },
   sidebarInner: { flexGrow: 1, paddingVertical: 22, paddingHorizontal: 14, gap: 26 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 },
+  brandBlock: { gap: 4, paddingHorizontal: 8 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandCaption: { fontFamily: FONT_FAMILY, fontSize: 12.5, color: supporting.navText, paddingLeft: 38 },
+  sidebarTeam: { gap: 22 },
+  foot: { marginTop: 'auto' },
   mark: { width: 28, height: 28, borderRadius: 8, backgroundColor: bands.lagoon, alignItems: 'center', justifyContent: 'center' },
   markText: { fontFamily: FONT_FAMILY, fontSize: 14, fontWeight: '700', color: palette.deepTeal },
   brandName: { fontFamily: FONT_FAMILY, fontSize: 18, fontWeight: '700', letterSpacing: -0.45, color: supporting.white },

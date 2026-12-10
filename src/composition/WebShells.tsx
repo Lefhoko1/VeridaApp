@@ -2,7 +2,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 
 import { PageHeader, PageTitleProvider, TopBarUser, WebShell, type PageTitle, type ShellNavItem, type ShellNavSection } from '@/design-system';
-import { useAccountAccess } from '@/modules/account';
+import { useAccountAccess, useSession } from '@/modules/account';
 import { usePlatformAccess } from '@/modules/administration';
 import { useActiveBusiness, useBusinessContext } from '@/modules/business';
 import { useUnreadCount } from '@/modules/notifications';
@@ -26,6 +26,53 @@ function SignedIn() {
   const account = useAccountAccess();
   return <TopBarUser name={account.displayName} onSignOut={account.signOut} signingOut={account.signingOut} />;
 }
+
+// The Verida team's top bar names the person by email and role, as in the design.
+function SignedInStaff() {
+  const account = useAccountAccess();
+  const { session } = useSession();
+  const { roleLabel } = usePlatformAccess();
+  return <TopBarUser name={[session?.email, roleLabel].filter(Boolean).join(' · ')} onSignOut={account.signOut} signingOut={account.signingOut} />;
+}
+
+export function platformPageHeader({ options, route }: HeaderProps) {
+  return <PageHeader title={options.title ?? route.name} kicker="Verida platform" showTitle={false} trailing={<SignedInStaff />} />;
+}
+
+// The platform design's wording for each page's card.
+const PLATFORM_HEADINGS: Record<string, PageTitle> = {
+  platform: { eyebrow: 'Verida platform', title: 'Tools for the Verida team.' },
+  'review/index': { eyebrow: 'Lessons', title: 'Learning review centre' },
+  'review/[id]': { eyebrow: 'Lesson review', title: 'Review lesson' },
+  'admin/users/index': { eyebrow: 'People', title: 'Users' },
+  'admin/users/[id]': { eyebrow: 'User', title: 'User' },
+  'admin/businesses/index': { eyebrow: 'Businesses', title: 'Businesses' },
+  'admin/businesses/[id]': { eyebrow: 'Business', title: 'Business' },
+  'admin/industries/index': { eyebrow: 'Configuration', title: 'Business categories and types' },
+  'admin/industries/new': { eyebrow: 'Configuration', title: 'New business type' },
+  'admin/industries/[code]': { eyebrow: 'Business type', title: 'Business type' },
+  'admin/categories/new': { eyebrow: 'Configuration', title: 'New business category' },
+  'admin/categories/[code]': { eyebrow: 'Configuration', title: 'Business category' },
+  'admin/kpis/new': { eyebrow: 'Configuration', title: 'New KPI' },
+  'admin/activity-groups': { eyebrow: 'Configuration', title: 'Activity groups' },
+  'admin/activity-types/[id]': { eyebrow: 'Activity type', title: 'Form fields' },
+  'admin/finance-categories/index': { eyebrow: 'Configuration', title: 'Sales and expense categories' },
+  'admin/finance-categories/new': { eyebrow: 'Sales and expense categories', title: 'New category' },
+  'admin/finance-categories/[code]': { eyebrow: 'Sales and expense categories', title: 'Category' },
+  'admin/content/index': { eyebrow: 'Learning', title: 'Learning content' },
+  'admin/content/new': { eyebrow: 'Learning', title: 'New content' },
+  'admin/content/[id]/index': { eyebrow: 'Learning content', title: 'Learning content' },
+  'admin/content/[id]/edit': { eyebrow: 'Learning', title: 'Edit content' },
+  'admin/roles': { eyebrow: 'Governance', title: 'Roles and permissions' },
+  'admin/staff/[id]': { eyebrow: 'Roles and permissions', title: 'Staff permissions' },
+  'admin/business-members/[businessId]/[userId]': { eyebrow: 'Business', title: 'Member permissions' },
+  'admin/deletions': { eyebrow: 'Governance', title: 'Deletion requests' },
+  'admin/monitoring': { eyebrow: 'Governance', title: 'Monitoring' },
+  'admin/audit': { eyebrow: 'Governance', title: 'Audit log' },
+  'admin/ai': { eyebrow: 'Governance', title: 'AI usage' },
+};
+
+export const platformHeading = (routeName: string, title: string): PageTitle => PLATFORM_HEADINGS[routeName] ?? { eyebrow: 'Verida platform', title };
 
 // The website's pages other than the tabs, as the web design draws them: the top bar says where the
 // page sits, and the page names itself in its card, so there is no large title under the bar.
@@ -168,6 +215,21 @@ export function WorkspaceWebShell({ children }: { children: ReactNode }) {
   );
 }
 
+const PLATFORM_NAV: [string, string][] = [
+  ['review', 'Lesson review'],
+  ['users', 'Users'],
+  ['businesses', 'Businesses'],
+  ['industries', 'Business types'],
+  ['finance-categories', 'Finance categories'],
+  ['activity-groups', 'Activity setup'],
+  ['content', 'Learning content'],
+  ['roles', 'Roles'],
+  ['ai', 'AI usage'],
+  ['audit', 'Audit log'],
+  ['deletions', 'Deletions'],
+  ['monitoring', 'Monitoring'],
+];
+
 export function PlatformWebShell({ children }: { children: ReactNode }) {
   const { can } = usePlatformAccess();
   const { status } = useBusinessContext();
@@ -177,17 +239,17 @@ export function PlatformWebShell({ children }: { children: ReactNode }) {
   const match = entries.filter((entry) => pathname.startsWith(String(entry.href))).sort((a, b) => String(b.href).length - String(a.href).length)[0];
   const active = pathname === '/platform' ? 'home' : (match?.key ?? '');
 
-  const sections: ShellNavSection[] = [
-    {
-      items: [link('home', 'Overview', 'view-dashboard-outline', '/platform', active), ...entries.map((entry) => link(entry.key, entry.title, entry.icon, entry.href, active))],
-    },
-  ];
-  if (status === 'ready') {
-    sections.push({ title: 'My business', items: [link('workspace', 'Open my business', 'arrow-left', '/overview', active)] });
-  }
+  // The design's shorter names and order for the sidebar.
+  const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+  const items = PLATFORM_NAV.filter(([key]) => byKey.has(key)).map(([key, label]) => {
+    const entry = byKey.get(key)!;
+    return link(entry.key, label, entry.icon, entry.href, active);
+  });
+  const sections: ShellNavSection[] = [{ items: [link('home', 'Platform hub', 'view-dashboard-outline', '/platform', active), ...items] }];
+  const foot = status === 'ready' ? link('workspace', 'Open my business workspace', 'arrow-left', '/overview', active) : null;
 
   return (
-    <WebShell heading="Verida platform" caption="Staff area" sections={sections}>
+    <WebShell heading="Verida platform" brandCaption="Verida team" foot={foot} sections={sections}>
       {children}
     </WebShell>
   );

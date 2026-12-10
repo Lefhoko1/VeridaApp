@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { PlatformWebShell, webHeader } from '@/composition/WebShells';
+import { PlatformWebShell, platformHeading, platformPageHeader, webPageLayout } from '@/composition/WebShells';
 import { brandHeader, supporting, useWideLayout } from '@/design-system';
 
 const SCREEN_TITLES: Record<string, string> = {
@@ -35,14 +35,17 @@ const SCREEN_TITLES: Record<string, string> = {
   'admin/ai': 'AI usage',
 };
 
+const pageLayout = webPageLayout(platformHeading);
+
 export default function PlatformLayout() {
   const wide = useWideLayout();
 
   const stack = (
     <Stack
+      screenLayout={wide ? pageLayout : undefined}
       screenOptions={{
         ...brandHeader,
-        ...(wide ? { header: webHeader('Verida platform') } : null),
+        ...(wide ? { header: platformPageHeader } : null),
         contentStyle: { backgroundColor: supporting.pageWash },
       }}
     >
