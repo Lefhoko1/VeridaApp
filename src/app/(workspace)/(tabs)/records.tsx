@@ -75,7 +75,15 @@ export default function RecordsRoute() {
         />
       );
     default:
-      return <AllRecordsList header={header} onAdd={addRecord} onOpen={openRecord} />;
+      return (
+        <AllRecordsList
+          header={header}
+          onAdd={addRecord}
+          onOpen={openRecord}
+          onEdit={(type, id) => router.push({ pathname: type === 'sale' ? '/sales/[id]/edit' : '/expenses/[id]/edit', params: { id } })}
+          onRecordPayment={(type, id) => router.push({ pathname: '/payments/new', params: type === 'sale' ? { sale: id } : { expense: id } })}
+        />
+      );
   }
 }
 

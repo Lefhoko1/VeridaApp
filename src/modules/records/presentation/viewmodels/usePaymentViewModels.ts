@@ -355,9 +355,13 @@ export function useRecordPayments(record: { saleId?: string; expenseId?: string 
       id: p.id,
       title: describePayment(p),
       detail: [p.occurredOn, p.method, p.reference].filter(Boolean).join(' · '),
+      occurredOn: p.occurredOn,
+      method: p.method,
       amount: money(p.amount),
       voided: p.status === 'voided',
     })),
     canRecord: can('records.create'),
+    // Nothing, in this currency, as the website's Refunded tile shows it.
+    zero: money(0),
   };
 }

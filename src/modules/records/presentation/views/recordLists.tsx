@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Dialog, Divider, List, Portal, Searchbar, Text } from 'react-native-paper';
+import { Dialog, Divider, IconButton, List, Menu, Portal, Searchbar, Text } from 'react-native-paper';
 
 import { formatDate, formatQuantity } from '@/core/format/format';
 import {
@@ -10,14 +10,14 @@ import {
   DataTable,
   EmptyState,
   ErrorView,
-  LabelValue,
+  FormField,
   LoadingView,
   Pagination,
   Panel,
   Row,
   Screen,
   SelectField,
-  SidePanel,
+  PageIntro,
   StatusPill,
   palette,
   radius,
@@ -29,6 +29,7 @@ import {
 import { DATE_RANGE_OPTIONS } from '@/core/time/dateRange';
 
 import { useAllRecordsViewModel, type FeedRow } from '../viewmodels/useAllRecordsViewModel';
+import { RecordPanel } from './recordPanel';
 import { useExpenseListViewModel } from '../viewmodels/useExpenseViewModels';
 import { usePaymentListViewModel } from '../viewmodels/usePaymentViewModels';
 import { useProductListViewModel } from '../viewmodels/useProductViewModels';
@@ -50,20 +51,23 @@ type ListShellProps = {
   children: ReactNode;
   header?: ReactNode;
   filters?: ReactNode;
+  // The website: the line under the page title, with its actions.
+  intro?: ReactNode;
 };
 
-function ListShell({ searchPlaceholder, search, onSearch, actions, loading, error, onRetry, refreshing, onRefresh, isEmpty, empty, children, header, filters }: ListShellProps) {
+function ListShell({ searchPlaceholder, search, onSearch, actions, loading, error, onRetry, refreshing, onRefresh, isEmpty, empty, children, header, filters, intro }: ListShellProps) {
   const wide = useWideLayout();
   if (wide) {
     // The website: search, filters and actions on one toolbar, then a table that brings its own frame.
     return (
       <Screen>
+        {intro}
         <Panel style={styles.filterCard}>
           {header}
           <View style={styles.toolbar}>
-            <Searchbar placeholder={searchPlaceholder} value={search} onChangeText={onSearch} style={[styles.search, styles.toolbarSearch]} inputStyle={styles.searchInput} />
-            {filters ? <View style={styles.toolbarFilters}>{filters}</View> : null}
-            <Row gap={spacing.sm}>{actions}</Row>
+            <FormField label={searchPlaceholder} hideLabel placeholder={searchPlaceholder} value={search} onChangeText={onSearch} style={styles.toolbarSearch} />
+            {filters}
+            {actions ? <Row gap={spacing.sm}>{actions}</Row> : null}
           </View>
         </Panel>
         {loading ? <LoadingView /> : error ? <ErrorView message={error} onRetry={onRetry} /> : isEmpty ? empty : children}
@@ -252,14 +256,43 @@ function PaymentPill({ label }: { label: string | null }) {
   return <StatusPill label={label} tone={label === 'Paid' ? 'ok' : label === 'Partly paid' ? 'warn' : 'neutral'} />;
 }
 
-type AllRecordsProps = { header?: ReactNode; onAdd: (type: 'sale' | 'expense' | 'activity' | 'payment') => void; onOpen: (type: 'sale' | 'expense' | 'activity', id: string) => void };
+type AllRecordsProps = {
+  header?: ReactNode;
+  onAdd: (type: 'sale' | 'expense' | 'activity' | 'payment') => void;
+  onOpen: (type: 'sale' | 'expense' | 'activity', id: string) => void;
+  // The website's record panel: changing a sale or expense, and recording money against it.
+  onEdit: (type: 'sale' | 'expense', id: string) => void;
+  onRecordPayment: (type: 'sale' | 'expense', id: string) => void;
+};
 
 // REC-01 to REC-07: every record in one list, each with the figure its type has.
-export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
+export function AllRecordsList({ header, onAdd, onOpen, onEdit, onRecordPayment }: AllRecordsProps) {
   const vm = useAllRecordsViewModel();
   const wide = useWideLayout();
   const [adding, setAdding] = useState(false);
-  const filters = (
+  const addButton = vm.canCreate ? (
+    <Button mode="contained" icon={wide ? undefined : 'plus'} onPress={() => setAdding(true)}>
+      {wide ? 'Add a record' : 'Add record'}
+    </Button>
+  ) : null;
+  // The website: the design's filters, each showing its value, at the widths it draws them.
+  const wideFilters = (
+    <>
+      <View style={styles.typeFilter}>
+        <MultiSelectField hideLabel label="Type" values={vm.types} options={vm.typeOptions} onChange={vm.setTypes} allowOther={false} allLabel="Select all" emptyText="All types" />
+      </View>
+      <View style={styles.categoryFilter}>
+        <MultiSelectField hideLabel label="Category" values={vm.categories} options={vm.categoryOptions} onChange={vm.setCategories} allowOther={false} allLabel="Select all" emptyText="All categories" />
+      </View>
+      <View style={styles.dateFilter}>
+        <SelectField hideLabel label="Date" value={vm.dateRange} options={DATE_RANGE_OPTIONS} onChange={vm.setDateRange} />
+      </View>
+      <Button compact onPress={vm.resetFilters}>
+        Clear filters
+      </Button>
+    </>
+  );
+  const filters = wide ? wideFilters : (
     <Row gap={spacing.sm} wrap>
       <View style={styles.filter}>
         <MultiSelectField label="Type" values={vm.types} options={vm.typeOptions} onChange={vm.setTypes} allowOther={false} allLabel="Select all" emptyText="All types" />
@@ -291,13 +324,20 @@ export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
       onRefresh={vm.refresh}
       isEmpty={vm.rows.length === 0}
       empty={<EmptyState illustration={vm.isFiltered ? 'search' : 'ledger'} title={vm.isFiltered ? 'No records match your filters.' : 'No records yet.'} description={vm.isFiltered ? undefined : 'Add a sale, an expense or an activity to begin.'} />}
-      actions={
-        vm.canCreate ? (
-          <Button mode="contained" icon="plus" onPress={() => setAdding(true)}>
-            Add record
-          </Button>
-        ) : null
+      intro={
+        <PageIntro
+          description="Everything you have sold, spent and done. Import and export sit on the Sales and Expenses tabs."
+          aside={
+            <Row gap={10}>
+              <Button mode="contained-tonal" onPress={vm.exportCsv} loading={vm.exporting} disabled={vm.exporting || vm.rows.length === 0}>
+                {vm.tickedCount > 0 ? `Export ${vm.tickedCount}` : 'Export'}
+              </Button>
+              {addButton}
+            </Row>
+          }
+        />
       }
+      actions={wide ? null : addButton}
     >
       {wide ? (
         // The website: a page of the table, and the chosen record in a panel beside it.
@@ -310,21 +350,37 @@ export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
               onRowPress={(row) => vm.select(vm.selected?.key === row.key ? null : row.key)}
               rowLabel={(row) => `${row.typeLabel}: ${row.title}, ${row.figure}`}
               isMuted={(row) => row.voided}
+              sort={{ ...vm.sort, onSort: vm.sortBy }}
+              selection={{
+                isSelected: (row) => vm.isTicked(row.key),
+                toggle: (row) => vm.toggleTick(row.key),
+                allSelected: vm.pageTicked,
+                toggleAll: vm.togglePage,
+                label: (row) => `Select ${row.title}`,
+                allLabel: 'Select all records',
+              }}
+              rowActions={(row) => <RowMenu row={row} onShow={() => vm.select(row.key)} onOpen={() => onOpen(row.type, row.id)} />}
               columns={[
-                { key: 'date', title: 'Date', render: (row) => formatDate(row.occurredOn), flex: 1 },
-                { key: 'title', title: 'Record', render: (row) => <Text style={[styles.cellStrong, row.voided && styles.voided]}>{row.title}</Text>, flex: 2 },
-                { key: 'type', title: 'Type', render: (row) => row.typeLabel, flex: 0.8 },
-                { key: 'category', title: 'Category', render: (row) => row.category, flex: 1.4 },
-                { key: 'status', title: 'Status', render: (row) => <RowStatus row={row} />, flex: 1.1 },
+                { key: 'date', title: 'Date', sortable: true, render: (row) => formatDate(row.occurredOn), flex: 0.9 },
+                { key: 'title', title: 'Record', sortable: true, render: (row) => <Text style={[styles.cellStrong, row.voided && styles.voided]}>{row.title}</Text>, flex: 2 },
+                { key: 'type', title: 'Type', sortable: true, render: (row) => row.typeLabel, flex: 0.9 },
+                { key: 'category', title: 'Category', sortable: true, render: (row) => row.category, flex: 1.2 },
+                { key: 'status', title: 'Status', sortable: true, render: (row) => <RowStatus row={row} />, flex: 1.1 },
                 // REC-07: money for sales and expenses, a quantity for activities.
-                { key: 'figure', title: 'Amount or quantity', render: (row) => <Text style={[styles.amount, row.voided && styles.voided]}>{row.figure}</Text>, align: 'right', flex: 1.2 },
+                { key: 'figure', title: 'Amount or quantity', sortable: true, render: (row) => <Text style={[styles.amount, row.voided && styles.voided]}>{row.figure}</Text>, align: 'right', flex: 1.3 },
               ]}
             />
             <Pagination pager={vm.pager} />
           </View>
           {vm.selected ? (
             <View style={styles.panelColumn}>
-              <RecordPanel row={vm.selected} onClose={() => vm.select(null)} onOpen={() => vm.selected && onOpen(vm.selected.type, vm.selected.id)} />
+              <RecordPanel
+                row={vm.selected}
+                onClose={() => vm.select(null)}
+                onOpen={() => vm.selected && onOpen(vm.selected.type, vm.selected.id)}
+                onEdit={() => vm.selected && vm.selected.type !== 'activity' && onEdit(vm.selected.type, vm.selected.id)}
+                onRecordPayment={() => vm.selected && vm.selected.type !== 'activity' && onRecordPayment(vm.selected.type, vm.selected.id)}
+              />
             </View>
           ) : null}
         </View>
@@ -351,58 +407,38 @@ export function AllRecordsList({ header, onAdd, onOpen }: AllRecordsProps) {
   );
 }
 
+// The website's status chips, coloured as the design draws them.
 function RowStatus({ row }: { row: FeedRow }) {
-  if (row.voided) return voidedPill;
+  if (row.voided) return <StatusPill label="Voided" tone="khaki" />;
   if (!row.status) return null;
   if (row.type === 'activity') return <StatusPill label={row.status} tone="neutral" />;
-  return <PaymentPill label={row.status} />;
+  return <StatusPill label={row.status} tone={row.status === 'Paid' ? 'ok' : row.status === 'Partly paid' ? 'warn' : 'danger'} />;
 }
 
-const MONEY_LABELS = {
-  sale: { total: 'Sale total', paid: 'Received' },
-  expense: { total: 'Expense total', paid: 'Paid' },
-} as const;
-
-// The website: a record's summary beside the table, with the way to its full page.
-function RecordPanel({ row, onClose, onOpen }: { row: FeedRow; onClose: () => void; onOpen: () => void }) {
+// The website: each row's Actions button, as in the design.
+function RowMenu({ row, onShow, onOpen }: { row: FeedRow; onShow: () => void; onOpen: () => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <SidePanel
-      kicker={`${row.typeLabel} · ${formatDate(row.occurredOn)}`}
-      title={row.title}
-      onClose={onClose}
-      badge={<RowStatus row={row} />}
-      actions={
-        <Button mode="contained" icon="open-in-new" onPress={onOpen}>
-          Open {row.typeLabel.toLowerCase()}
-        </Button>
-      }
+    <Menu
+      visible={open}
+      onDismiss={() => setOpen(false)}
+      anchor={<IconButton icon="dots-horizontal" size={20} iconColor={supporting.mutedText} onPress={() => setOpen(true)} accessibilityLabel={`Actions for ${row.title}`} style={styles.menuButton} />}
     >
-      {row.money && row.type !== 'activity' ? (
-        <View style={styles.tiles}>
-          <MoneyTile label={MONEY_LABELS[row.type].total} value={row.money.total} />
-          <MoneyTile label={MONEY_LABELS[row.type].paid} value={row.money.paid} />
-          <MoneyTile label="Refunded" value={row.money.refunded} />
-          <MoneyTile label="Outstanding" value={row.money.outstanding} />
-        </View>
-      ) : null}
-      <View style={styles.facts}>
-        <LabelValue half label="Category" value={row.category || '—'} />
-        <LabelValue half label="Date" value={formatDate(row.occurredOn)} />
-        <LabelValue half label={row.type === 'activity' ? 'Quantity' : 'Amount'} value={row.figure} />
-        <LabelValue half label="Type" value={row.typeLabel} />
-      </View>
-    </SidePanel>
-  );
-}
-
-function MoneyTile({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.tile}>
-      <Text variant="bodySmall" style={styles.tileLabel}>
-        {label}
-      </Text>
-      <Text style={styles.tileValue}>{value}</Text>
-    </View>
+      <Menu.Item
+        title="Show details"
+        onPress={() => {
+          setOpen(false);
+          onShow();
+        }}
+      />
+      <Menu.Item
+        title={`Open ${row.typeLabel.toLowerCase()}`}
+        onPress={() => {
+          setOpen(false);
+          onOpen();
+        }}
+      />
+    </Menu>
   );
 }
 
@@ -571,6 +607,11 @@ const styles = StyleSheet.create({
   search: { backgroundColor: supporting.white, borderWidth: 1, borderColor: supporting.line },
   searchInput: { minHeight: 0 },
   filter: { flex: 1, minWidth: 0 },
+  // The website's filter widths, as the design draws them.
+  typeFilter: { width: 150 },
+  categoryFilter: { width: 170 },
+  dateFilter: { width: 160 },
+  menuButton: { margin: 0 },
   list: { padding: spacing.xs, gap: 0 },
   rowEnd: { alignItems: 'flex-end', justifyContent: 'center', gap: spacing.xs },
   amount: { fontWeight: '700', color: palette.deepTeal },
@@ -585,7 +626,6 @@ const styles = StyleSheet.create({
   tileValue: { fontSize: 20, fontWeight: '600', letterSpacing: -0.4, color: palette.deepTeal },
   facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
-  toolbarSearch: { flexGrow: 1, flexBasis: 260, height: 46 },
-  toolbarFilters: { flexGrow: 1, flexBasis: 360 },
+  toolbarSearch: { flexGrow: 1, flexBasis: 260 },
   cellStrong: { fontSize: 14, fontWeight: '600', color: palette.deepTeal },
 });
