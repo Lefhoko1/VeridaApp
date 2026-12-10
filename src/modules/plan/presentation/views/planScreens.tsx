@@ -21,6 +21,7 @@ import {
   Panel,
   PageIntro,
   PillTabs,
+  SegmentedControl,
   ProfileHeader,
   Row,
   Screen,
@@ -174,7 +175,11 @@ function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, on
           </Button>
         }
       />
-      <SegmentedButtons value={vm.span} onValueChange={vm.setSpan} buttons={vm.spans} density="small" />
+      {wide ? (
+        <SegmentedControl label="Range" options={vm.spans} value={vm.span} onChange={vm.setSpan} />
+      ) : (
+        <SegmentedButtons value={vm.span} onValueChange={vm.setSpan} buttons={vm.spans} density="small" />
+      )}
       {vm.events.map((event) => (
         <List.Item
           key={event.id}

@@ -89,9 +89,10 @@ function MobileScreen({ children, scroll = true, refreshing = false, onRefresh, 
 }
 
 export function Panel({ children, style, tone = 'plain' }: { children: ReactNode; style?: ViewStyle; tone?: 'plain' | 'mint' }) {
+  const wide = useWideLayout();
   return (
     <Animated.View entering={entrance()}>
-      <Surface mode="flat" style={[styles.panel, tone === 'mint' && styles.panelMint, style]}>
+      <Surface mode="flat" style={[styles.panel, wide && styles.panelWide, tone === 'mint' && styles.panelMint, wide && tone === 'mint' && styles.panelMintWide, style]}>
         {children}
       </Surface>
     </Animated.View>
@@ -99,14 +100,15 @@ export function Panel({ children, style, tone = 'plain' }: { children: ReactNode
 }
 
 export function SectionHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  const wide = useWideLayout();
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.fill}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
+        <Text style={[styles.sectionTitle, wide && styles.sectionTitleWide]} accessibilityRole="header">
           {title}
         </Text>
         {description ? (
-          <Text variant="bodySmall" style={styles.muted}>
+          <Text variant="bodySmall" style={[styles.muted, wide && styles.sectionDescriptionWide]}>
             {description}
           </Text>
         ) : null}
@@ -149,7 +151,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.xxl,
   },
   content: { width: '100%', maxWidth: contentMaxWidth, padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
-  wideContent: { maxWidth: pageMaxWidth, paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
+  wideContent: { maxWidth: pageMaxWidth, paddingHorizontal: 40, paddingTop: spacing.xl, gap: 20 },
   formContent: { maxWidth: 820, alignSelf: 'flex-start' },
   split: { flexDirection: 'row' },
   brandPanel: { flex: 1, maxWidth: 560, backgroundColor: palette.teal, padding: 48, justifyContent: 'space-between', gap: 40 },
@@ -176,6 +178,11 @@ const styles = StyleSheet.create({
     ...shadows.soft,
   },
   panelMint: { backgroundColor: supporting.mintWash, borderColor: supporting.mintBorder },
+  // The web design's card: white, rounder, with no edge or shadow.
+  panelWide: { borderRadius: 18, borderWidth: 0, padding: spacing.xl, boxShadow: 'none' },
+  panelMintWide: { backgroundColor: palette.softMint },
+  sectionTitleWide: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
+  sectionDescriptionWide: { fontSize: 13.5 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   sectionTitle: { ...display, color: palette.deepTeal, fontSize: 21, lineHeight: 26, letterSpacing: -0.2 },
   muted: { color: supporting.mutedText },

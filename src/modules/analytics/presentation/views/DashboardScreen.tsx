@@ -54,7 +54,10 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
 
   const chart = (
     <Panel>
-      <SectionHeader title={vm.chartTitle} description="A simple view of the information you've recorded" />
+      <SectionHeader
+        title={vm.chartTitle}
+        description={wide ? `A simple view of the information you have recorded, ${vm.period.label.toLowerCase()}.` : "A simple view of the information you've recorded"}
+      />
       {vm.bars.hasData ? (
         <>
           <BarRow label="Revenue" ratio={vm.bars.revenue.ratio} value={vm.bars.revenue.display} />
@@ -138,23 +141,27 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
   const recentWide =
     vm.recent.length === 0 ? (
       <Panel>
-        <SectionHeader title="Recent activity" description="The latest information you've added" />
+        <SectionHeader title="Recent activity" description="The latest information you have recorded." />
         <EmptyState illustration="ledger" title="No records yet." description="Add your first business record to begin." />
       </Panel>
     ) : (
       <Panel>
         <SectionHeader
           title="Recent activity"
-          description="The latest information you've added"
+          description="The latest information you have recorded."
           action={
-            <Button mode="contained-tonal" compact onPress={onViewRecords}>
+            <Button compact onPress={onViewRecords}>
               View records
             </Button>
           }
         />
         <DataTable embedded columns={recentColumns} rows={vm.recent} rowKey={(item) => item.id} />
         <Text variant="bodySmall" style={styles.muted}>
-          {vm.recent.length === 1 ? 'Showing the most recent record.' : `Showing the ${vm.recent.length} most recent records.`}
+          {vm.recordTotal !== null
+            ? `Showing the ${vm.recent.length} most recent of ${vm.recordTotal} records.`
+            : vm.recent.length === 1
+              ? 'Showing the most recent record.'
+              : `Showing the ${vm.recent.length} most recent records.`}
         </Text>
       </Panel>
     );
@@ -232,7 +239,7 @@ export function DashboardScreen({ onAddRecord, onViewRecords }: { onAddRecord: (
         <>
           <MetricGrid>
             {vm.highlights.map((kpi, index) => (
-              <MetricCard key={kpi.code} index={index} label={kpi.name} value={kpi.display} caption={kpi.note ?? vm.period.label} status={kpi.statusChip} onPress={() => vm.selectKpi(kpi.code)} />
+              <MetricCard key={kpi.code} index={index} label={kpi.name} value={kpi.display} caption={wide ? undefined : (kpi.note ?? vm.period.label)} status={kpi.statusChip} onPress={() => vm.selectKpi(kpi.code)} />
             ))}
           </MetricGrid>
 
@@ -275,7 +282,7 @@ function KpiSidePanel({ kpi, onClose }: { kpi: PresentedKpi; onClose: () => void
       onClose={onClose}
       badge={<StatusPill label={kpi.statusChip.label} tone={kpi.statusChip.tone} />}
       actions={
-        <Button mode="outlined" onPress={onClose}>
+        <Button mode="contained-tonal" onPress={onClose}>
           Close
         </Button>
       }
@@ -285,7 +292,11 @@ function KpiSidePanel({ kpi, onClose }: { kpi: PresentedKpi; onClose: () => void
       </Text>
       <LabelValue label="How it is calculated" value={kpi.formulaText} />
       <LabelValue label="What it needs" value={kpi.requiredData} />
-      {kpi.note ? <Notice tone="info">{kpi.note}</Notice> : null}
+      {kpi.note ? (
+        <View style={styles.noteTile}>
+          <Text variant="bodyMedium">{kpi.note}</Text>
+        </View>
+      ) : null}
     </SidePanel>
   );
 }
@@ -324,6 +335,7 @@ const styles = StyleSheet.create({
   list: { padding: spacing.xs, gap: 0 },
   grow: { flex: 1 },
   muted: { color: supporting.mutedText },
+  noteTile: { backgroundColor: palette.softMint, borderRadius: 16, paddingVertical: 18, paddingHorizontal: 20 },
   measureRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
   rowRule: { borderTopWidth: 1, borderTopColor: supporting.line },
   selectedRow: { backgroundColor: palette.softMint },

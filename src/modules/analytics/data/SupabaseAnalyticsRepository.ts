@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { SupabaseClient } from '@/core/supabase/client';
-import { nullableNumeric, numeric, parseRows } from '@/core/supabase/response';
+import { assertSuccess, nullableNumeric, numeric, parseRows } from '@/core/supabase/response';
 
 import type { CompletenessItem, Kpi, MonthlyPoint, RecentActivity } from '../domain/models';
 import type { AnalyticsRepository } from '../domain/repositories';
@@ -79,6 +79,16 @@ export class SupabaseAnalyticsRepository implements AnalyticsRepository {
 
   async recentActivity(businessId: string, limit: number): Promise<RecentActivity[]> {
     return parseRows(recentSchema, await this.db.rpc('recent_activity', { p_business_id: businessId, p_limit: limit }));
+  }
+
+  async recordCount(businessId: string): Promise<number> {
+    const count = async (schema: string, table: string) => {
+      const response = await this.client.schema(schema).from(table).select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'recorded');
+      assertSuccess(response);
+      return response.count ?? 0;
+    };
+    const totals = await Promise.all([count('records', 'sales_transactions'), count('records', 'expenses'), count('operations', 'activity_records')]);
+    return totals.reduce((sum, value) => sum + value, 0);
   }
 
   async dataCompleteness(businessId: string, range: { from: string; to: string }): Promise<CompletenessItem[]> {

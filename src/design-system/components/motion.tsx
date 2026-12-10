@@ -139,7 +139,8 @@ export function CountUp({ value, style, numberOfLines, adjustsFontSizeToFit }: {
 const clamp = (ratio: number) => Math.max(0, Math.min(1, ratio));
 
 // A horizontal fill that grows to its value. The value is also what screen readers get from the label beside it.
-export function GrowBar({ ratio, tone = 'teal', height = 8, delay = 0 }: { ratio: number; tone?: 'teal' | 'coral'; height?: number; delay?: number }) {
+// `color` draws a flat fill, as the web design does, in place of the gradient.
+export function GrowBar({ ratio, tone = 'teal', height = 8, delay = 0, color }: { ratio: number; tone?: 'teal' | 'coral'; height?: number; delay?: number; color?: string }) {
   const width = useSharedValue(0);
   useEffect(() => {
     width.value = withDelay(delay, withTiming(clamp(ratio), { duration: motion.slow, easing: EASE_OUT }));
@@ -147,8 +148,8 @@ export function GrowBar({ ratio, tone = 'teal', height = 8, delay = 0 }: { ratio
   const fill = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
   return (
     <View style={[styles.track, { height, borderRadius: height }]}>
-      <Animated.View style={[styles.fill, fill]}>
-        <LinearGradient colors={tone === 'teal' ? gradients.bar : gradients.barCoral} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+      <Animated.View style={[styles.fill, fill, color ? { backgroundColor: color } : null]}>
+        {color ? null : <LinearGradient colors={tone === 'teal' ? gradients.bar : gradients.barCoral} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />}
       </Animated.View>
     </View>
   );

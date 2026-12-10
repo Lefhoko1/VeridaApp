@@ -1,6 +1,6 @@
 import { Children, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, IconButton, Menu, Text } from 'react-native-paper';
+import { Checkbox, Icon, IconButton, Menu, Text } from 'react-native-paper';
 
 import { PAGE_SIZES, pageButtons, type Pager } from '@/core/lists/pagination';
 
@@ -68,7 +68,13 @@ export type TableColumn<T> = {
   // Share of the row's width. Numbers and amounts read best aligned to the right.
   flex?: number;
   align?: 'left' | 'right';
+  // The heading becomes a button that sorts by this column.
+  sortable?: boolean;
 };
+
+export type TableSort = { key: string; direction: 'asc' | 'desc'; onSort: (key: string) => void };
+
+export type TableSelection<T> = { isSelected: (row: T) => boolean; toggle: (row: T) => void; allSelected: boolean; toggleAll: () => void; label: (row: T) => string; allLabel: string };
 
 type DataTableProps<T> = {
   columns: TableColumn<T>[];
@@ -83,20 +89,52 @@ type DataTableProps<T> = {
   // Rows that open beside the table rather than on a page of their own: the open one is tinted and
   // there is no arrow at the row's end.
   selectedKey?: string | null;
+  // A checkbox at the start of each row, and one in the heading for every row.
+  selection?: TableSelection<T>;
+  // What sits in the Actions column at the end of each row, such as a menu button.
+  rowActions?: (row: T) => ReactNode;
+  sort?: TableSort;
 };
 
-// A table for the website, in the prototype's style: small uppercase headings, a line between rows,
-// and a highlight under the pointer for rows that open.
-export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLabel, embedded = false, selectedKey }: DataTableProps<T>) {
-  const chevron = onRowPress && selectedKey === undefined;
+// A table for the website, in the web design's style: sentence-case headings on a mint strip, a line
+// between rows, and a highlight under the pointer for rows that open.
+export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLabel, embedded = false, selectedKey, selection, rowActions, sort }: DataTableProps<T>) {
+  const chevron = onRowPress && selectedKey === undefined && !rowActions;
   return (
     <View style={embedded ? styles.embeddedTable : styles.table} role="table">
       <View style={[styles.tr, styles.thead]} role="row">
-        {columns.map((column) => (
-          <Text key={column.key} role="columnheader" style={[styles.th, { flex: column.flex ?? 1 }, column.align === 'right' && styles.right]}>
-            {column.title}
+        {selection ? (
+          <View style={styles.checkCell} role="columnheader">
+            <Checkbox.Android status={selection.allSelected ? 'checked' : 'unchecked'} onPress={selection.toggleAll} color={palette.teal} uncheckedColor={supporting.mutedText} accessibilityLabel={selection.allLabel} />
+          </View>
+        ) : null}
+        {columns.map((column) => {
+          const active = sort?.key === column.key;
+          if (sort && column.sortable) {
+            return (
+              <Pressable
+                key={column.key}
+                role="columnheader"
+                aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+                onPress={() => sort.onSort(column.key)}
+                style={[styles.thButton, { flex: column.flex ?? 1 }, column.align === 'right' && styles.thButtonRight]}
+              >
+                <Text style={styles.th}>{column.title}</Text>
+                {active ? <Icon source={sort.direction === 'asc' ? 'arrow-up' : 'arrow-down'} size={14} color={supporting.mutedText} /> : null}
+              </Pressable>
+            );
+          }
+          return (
+            <Text key={column.key} role="columnheader" style={[styles.th, { flex: column.flex ?? 1 }, column.align === 'right' && styles.right]}>
+              {column.title}
+            </Text>
+          );
+        })}
+        {rowActions ? (
+          <Text role="columnheader" style={[styles.th, styles.actionsCell]}>
+            Actions
           </Text>
-        ))}
+        ) : null}
         {chevron ? <View style={styles.chevron} /> : null}
       </View>
       {rows.map((row) => {
@@ -115,10 +153,22 @@ export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLa
             </View>
           );
         });
+        const check = selection ? (
+          <View style={styles.checkCell} role="cell">
+            <Checkbox.Android status={selection.isSelected(row) ? 'checked' : 'unchecked'} onPress={() => selection.toggle(row)} color={palette.teal} uncheckedColor={supporting.mutedText} accessibilityLabel={selection.label(row)} />
+          </View>
+        ) : null;
+        const actions = rowActions ? (
+          <View style={styles.actionsCell} role="cell">
+            {rowActions(row)}
+          </View>
+        ) : null;
         if (!onRowPress) {
           return (
             <View key={rowKey(row)} role="row" style={styles.tr}>
+              {check}
               {cells}
+              {actions}
             </View>
           );
         }
@@ -132,7 +182,9 @@ export function DataTable<T>({ columns, rows, rowKey, onRowPress, isMuted, rowLa
             onPress={() => onRowPress(row)}
             style={(state) => [styles.tr, (state as { hovered?: boolean }).hovered && styles.hovered, selected && styles.selected]}
           >
+            {check}
             {cells}
+            {actions}
             {chevron ? (
               <View style={styles.chevron}>
                 <Icon source="chevron-right" size={18} color={supporting.mutedText} />
@@ -287,6 +339,26 @@ function PageButton({ label, accessibilityLabel, onPress, current = false, disab
   );
 }
 
+type SegmentedControlProps<V extends string> = { options: readonly { value: V; label: string }[]; value: V; onChange: (value: V) => void; label: string; stretch?: boolean };
+
+// The web design's segmented control: options on a pale mint track, the chosen one on white.
+export function SegmentedControl<V extends string>({ options, value, onChange, label, stretch = false }: SegmentedControlProps<V>) {
+  return (
+    <View style={[styles.segTrack, stretch && styles.segStretch]} role="radiogroup" aria-label={label}>
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <Pressable key={option.value} onPress={() => onChange(option.value)} role="radio" accessibilityState={{ checked: on }} style={[styles.segOption, stretch && styles.segOptionStretch, on && styles.segOn]}>
+            <Text style={[styles.segLabel, on && styles.segLabelOn]} numberOfLines={1}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 type PillTabsProps<V extends string> = { options: { value: V; label: string }[]; value: V; onChange: (value: V) => void };
 
 // A row of pill-shaped tabs, as in the design's filters: the chosen one filled in the brand teal.
@@ -331,6 +403,13 @@ const styles = StyleSheet.create({
   pageLabel: { fontSize: 14.5, color: supporting.ink },
   pageLabelCurrent: { color: supporting.white, fontWeight: '600' },
   pageGap: { paddingHorizontal: 4 },
+  segTrack: { flexDirection: 'row', alignSelf: 'flex-start', gap: 4, padding: 4, borderRadius: 11, backgroundColor: palette.softMint },
+  segStretch: { alignSelf: 'stretch' },
+  segOption: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, alignItems: 'center' },
+  segOptionStretch: { flex: 1 },
+  segOn: { backgroundColor: supporting.white },
+  segLabel: { fontSize: 14, color: supporting.mutedText },
+  segLabelOn: { color: palette.deepTeal, fontWeight: '600' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pill: { minHeight: 40, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: palette.softMint, justifyContent: 'center' },
   pillHover: { backgroundColor: supporting.mintBorder },
@@ -382,4 +461,8 @@ const styles = StyleSheet.create({
   hovered: { backgroundColor: supporting.pageWash },
   selected: { backgroundColor: palette.softMint },
   chevron: { width: 24, alignItems: 'flex-end' },
+  checkCell: { width: 44, alignItems: 'flex-start', justifyContent: 'center' },
+  actionsCell: { width: 64, alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
+  thButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, minHeight: 44 },
+  thButtonRight: { justifyContent: 'flex-end' },
 });

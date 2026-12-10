@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
-import { Icon, IconButton, Text } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import { display, FONT_FAMILY } from '../theme/fonts';
-import { accent, palette, supporting } from '../theme/palette';
+import { bands, palette, supporting } from '../theme/palette';
 import { radius, spacing } from '../theme/theme';
-import { BrandLogo } from './brand';
 import { TextReveal } from './motion';
 import { pageMaxWidth, ShellProvider } from './responsive';
 
@@ -15,24 +14,33 @@ export type ShellNavSection = { title?: string; items: ShellNavItem[] };
 // CSS transitions are web-only and React Native's style types do not describe them, so they are
 // cast once here rather than at each use.
 const transition =
-  Platform.OS === 'web' ? ({ transitionProperty: 'background-color, border-color, color', transitionDuration: '160ms' } as unknown as ViewStyle) : null;
+  Platform.OS === 'web' ? ({ transitionProperty: 'background-color, color', transitionDuration: '160ms' } as unknown as ViewStyle) : null;
 
-// The website's desktop layout: a teal utility bar carrying the brand, the account links and the
-// current business, over a white bar of the main destinations. Only used on wide windows on the web.
-// The first section's items become the main bar; every later section's items become account links.
-export function WebShell({ heading, caption, sections, children }: { heading: string; caption?: string; sections: ShellNavSection[]; children: ReactNode }) {
+export const SIDEBAR_WIDTH = 248;
+
+// The website's desktop layout, as in the web design: a teal sidebar with the brand, the main
+// destinations, each later section under its small heading, and the current business at the foot,
+// beside the page. Only used on wide windows on the web. The first section has no heading.
+export function WebShell({ heading, caption, onHeadingPress, sections, children }: { heading: string; caption?: string; onHeadingPress?: () => void; sections: ShellNavSection[]; children: ReactNode }) {
   const [primary, ...rest] = sections;
-  const utility = rest.flatMap((section) => section.items);
   return (
     <View style={styles.shell}>
-      <View style={styles.utilityBar} role="banner">
-        <View style={styles.utilityInner}>
-          <BrandLogo size={26} inverse />
-          <View style={styles.fill} />
-          {utility.map((item) => (
-            <UtilityLink key={item.key} item={item} />
+      <View style={styles.sidebar} role="navigation" aria-label="Main navigation">
+        <ScrollView style={styles.fill} contentContainerStyle={styles.sidebarInner} showsVerticalScrollIndicator={false}>
+          <View style={styles.brand} accessibilityRole="header" aria-label="Verida">
+            <View style={styles.mark}>
+              <Text style={styles.markText}>V</Text>
+            </View>
+            <Text style={styles.brandName}>Verida</Text>
+          </View>
+          <NavGroup items={primary?.items ?? []} />
+          {rest.map((section, index) => (
+            <View key={section.title ?? index}>
+              {section.title ? <Text style={styles.groupLabel}>{section.title.toUpperCase()}</Text> : null}
+              <NavGroup items={section.items} />
+            </View>
           ))}
-          <View style={styles.bizbox}>
+          <Pressable style={styles.bizbox} onPress={onHeadingPress} disabled={!onHeadingPress} role={onHeadingPress ? 'link' : undefined}>
             <Text style={styles.bizName} numberOfLines={1}>
               {heading}
             </Text>
@@ -41,14 +49,7 @@ export function WebShell({ heading, caption, sections, children }: { heading: st
                 {caption}
               </Text>
             ) : null}
-          </View>
-        </View>
-      </View>
-      <View style={styles.navBar} role="navigation">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.navInner}>
-          {(primary?.items ?? []).map((item) => (
-            <NavTab key={item.key} item={item} />
-          ))}
+          </Pressable>
         </ScrollView>
       </View>
       <View style={styles.main} role="main">
@@ -58,61 +59,48 @@ export function WebShell({ heading, caption, sections, children }: { heading: st
   );
 }
 
-function Badge({ count, tone }: { count: number; tone: 'onTeal' | 'onWhite' }) {
+function NavGroup({ items }: { items: ShellNavItem[] }) {
   return (
-    <View style={[styles.badge, tone === 'onWhite' && styles.badgeOnWhite]}>
-      <Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text>
+    <View style={styles.group}>
+      {items.map((item) => (
+        <NavLink key={item.key} item={item} />
+      ))}
     </View>
   );
 }
 
-// A destination in the white bar: the label underlined in the brand teal when it is the page.
-function NavTab({ item }: { item: ShellNavItem }) {
+// A destination: white on teal, turning to a white pill with teal text when it is the page, as in
+// the design.
+function NavLink({ item }: { item: ShellNavItem }) {
   return (
     <Pressable
       onPress={item.onPress}
       role="link"
       aria-current={item.active ? 'page' : undefined}
       accessibilityLabel={item.badge ? `${item.label}, ${item.badge} unread` : item.label}
-      style={(state) => [styles.tab, transition, (state as { hovered?: boolean }).hovered && styles.tabHover, item.active && styles.tabActive]}
+      style={(state) => [styles.link, transition, (state as { hovered?: boolean }).hovered && !item.active && styles.linkHover, item.active && styles.linkActive]}
     >
-      <Icon source={item.icon} size={18} color={item.active ? palette.teal : supporting.mutedText} />
-      <Text style={[styles.tabLabel, item.active && styles.tabLabelActive]} numberOfLines={1}>
+      <Text style={[styles.linkLabel, item.active && styles.linkLabelActive]} numberOfLines={1}>
         {item.label}
       </Text>
-      {item.badge ? <Badge count={item.badge} tone="onWhite" /> : null}
+      {item.badge ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{item.badge > 99 ? '99+' : item.badge}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
-// An account link in the teal bar: white on teal, inverting to a white pill when it is the page.
-function UtilityLink({ item }: { item: ShellNavItem }) {
-  return (
-    <Pressable
-      onPress={item.onPress}
-      role="link"
-      aria-current={item.active ? 'page' : undefined}
-      accessibilityLabel={item.badge ? `${item.label}, ${item.badge} unread` : item.label}
-      style={(state) => [styles.util, transition, (state as { hovered?: boolean }).hovered && styles.utilHover, item.active && styles.utilActive]}
-    >
-      <Icon source={item.icon} size={17} color={item.active ? palette.teal : supporting.navText} />
-      <Text style={[styles.utilLabel, item.active && styles.utilLabelActive]} numberOfLines={1}>
-        {item.label}
-      </Text>
-      {item.badge ? <Badge count={item.badge} tone="onTeal" /> : null}
-    </Pressable>
-  );
-}
-
-// The top of each page on the website, under the navigation: a fine bar with where you are, then
-// the page title, rising in word by word.
+// The top of each page on the website, beside the sidebar: a white bar with where you are, then the
+// page title, rising in word by word.
 export function PageHeader({ title, kicker, onBack, actions }: { title: string; kicker?: string; onBack?: () => void; actions?: ReactNode }) {
   return (
     <View>
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
           <Text style={styles.crumb} numberOfLines={1}>
-            {kicker ? `${kicker}   /   ` : ''}
+            {kicker ? `${kicker} / ` : ''}
             <Text style={styles.crumbCurrent}>{title}</Text>
           </Text>
         </View>
@@ -131,53 +119,33 @@ export function PageHeader({ title, kicker, onBack, actions }: { title: string; 
 }
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: supporting.pageWash },
-  utilityBar: { backgroundColor: palette.teal },
-  utilityInner: {
-    width: '100%',
-    maxWidth: pageMaxWidth,
-    marginHorizontal: 'auto',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
+  shell: { flex: 1, flexDirection: 'row', backgroundColor: supporting.pageWash },
   fill: { flex: 1 },
-  util: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.md },
-  utilHover: { backgroundColor: supporting.navHover },
-  utilActive: { backgroundColor: supporting.navActive },
-  utilLabel: { fontFamily: FONT_FAMILY, color: supporting.navText, fontSize: 14, fontWeight: '500' },
-  utilLabelActive: { color: palette.teal, fontWeight: '600' },
-  bizbox: {
-    marginLeft: spacing.sm,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    backgroundColor: supporting.bizWash,
-    borderWidth: 1,
-    borderColor: supporting.bizBorder,
-    maxWidth: 240,
-  },
-  bizName: { fontFamily: FONT_FAMILY, color: supporting.onDark, fontSize: 13.5, fontWeight: '600' },
-  bizCaption: { fontFamily: FONT_FAMILY, color: supporting.navText, fontSize: 12, marginTop: 1 },
-  navBar: { backgroundColor: supporting.white, borderBottomWidth: 1, borderBottomColor: supporting.line },
-  navInner: { width: '100%', maxWidth: pageMaxWidth, marginHorizontal: 'auto', paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'stretch' },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 54, paddingHorizontal: 16, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabHover: { borderBottomColor: supporting.mintBorder },
-  tabActive: { borderBottomColor: palette.teal },
-  tabLabel: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 15, fontWeight: '500' },
-  tabLabelActive: { color: palette.teal, fontWeight: '600' },
-  badge: { minWidth: 20, paddingHorizontal: 6, height: 20, borderRadius: radius.pill, backgroundColor: accent.sun, alignItems: 'center', justifyContent: 'center' },
-  badgeOnWhite: { backgroundColor: palette.mutedCoral },
-  badgeText: { fontFamily: FONT_FAMILY, color: palette.deepTeal, fontSize: 11, fontWeight: '700' },
+  sidebar: { width: SIDEBAR_WIDTH, flexShrink: 0, backgroundColor: palette.teal },
+  sidebarInner: { flexGrow: 1, paddingVertical: 22, paddingHorizontal: 14, gap: 26 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 },
+  mark: { width: 28, height: 28, borderRadius: 8, backgroundColor: bands.lagoon, alignItems: 'center', justifyContent: 'center' },
+  markText: { fontFamily: FONT_FAMILY, fontSize: 14, fontWeight: '700', color: palette.deepTeal },
+  brandName: { fontFamily: FONT_FAMILY, fontSize: 18, fontWeight: '700', letterSpacing: -0.45, color: supporting.white },
+  group: { gap: 2 },
+  groupLabel: { fontFamily: FONT_FAMILY, fontSize: 11.5, fontWeight: '600', letterSpacing: 1.4, color: supporting.navText, opacity: 0.8, paddingHorizontal: 12, marginBottom: 6 },
+  link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 40, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 9 },
+  linkHover: { backgroundColor: bands.tealEdge },
+  linkActive: { backgroundColor: supporting.navActive },
+  linkLabel: { flexShrink: 1, fontFamily: FONT_FAMILY, fontSize: 14.5, fontWeight: '500', color: supporting.navText },
+  linkLabelActive: { color: palette.teal, fontWeight: '600' },
+  badge: { minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: radius.pill, backgroundColor: palette.mutedCoral, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: FONT_FAMILY, fontSize: 12, fontWeight: '600', color: palette.deepTeal },
+  bizbox: { marginTop: 'auto', padding: 14, borderRadius: 12, backgroundColor: bands.tealEdge },
+  bizName: { fontFamily: FONT_FAMILY, fontSize: 14, fontWeight: '600', color: supporting.white },
+  bizCaption: { fontFamily: FONT_FAMILY, fontSize: 13, color: supporting.white, marginTop: 2 },
   main: { flex: 1, minWidth: 0 },
-  topBar: { backgroundColor: supporting.pageWash },
-  topBarInner: { width: '100%', maxWidth: pageMaxWidth, marginHorizontal: 'auto', paddingHorizontal: spacing.xl, height: 52, justifyContent: 'center' },
-  crumb: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 12, letterSpacing: 0.3 },
+  topBar: { backgroundColor: supporting.white, boxShadow: `0px 1px 0px ${supporting.line}` },
+  topBarInner: { width: '100%', maxWidth: pageMaxWidth, marginHorizontal: 'auto', paddingHorizontal: 40, height: 64, justifyContent: 'center' },
+  crumb: { fontFamily: FONT_FAMILY, color: supporting.mutedText, fontSize: 14 },
   crumbCurrent: { color: palette.deepTeal, fontWeight: '600' },
-  header: { backgroundColor: supporting.pageWash, paddingTop: 20, alignItems: 'center' },
-  headerInner: { width: '100%', maxWidth: pageMaxWidth, paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  header: { backgroundColor: supporting.pageWash, paddingTop: 32, alignItems: 'center' },
+  headerInner: { width: '100%', maxWidth: pageMaxWidth, paddingHorizontal: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   back: { marginLeft: -spacing.sm, borderRadius: radius.pill },
   title: { ...display, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: palette.deepTeal },
 });

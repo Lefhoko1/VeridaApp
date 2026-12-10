@@ -69,6 +69,11 @@ export function useDashboardViewModel() {
     queryFn: () => analytics.recentActivity(business.id, 5),
     enabled: can('records.view'),
   });
+  const recordCount = useQuery({
+    queryKey: [...scope, 'record-count'],
+    queryFn: () => analytics.recordCount(business.id),
+    enabled: can('records.view'),
+  });
   const completeness = useQuery({
     queryKey: [...scope, 'completeness', range],
     queryFn: () => analytics.dataCompleteness(business.id, range),
@@ -101,6 +106,8 @@ export function useDashboardViewModel() {
     },
     completeness: completeness.data ?? [],
     recent: recent.data ?? [],
+    // How many records the recent ones are drawn from, once counted.
+    recordTotal: recordCount.data ?? null,
     money: (amount: number) => formatMoney(amount, business.currency),
     selectedKpi: presented.find((kpi) => kpi.code === selectedCode) ?? null,
     selectKpi: setSelectedCode,

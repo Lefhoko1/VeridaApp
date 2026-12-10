@@ -61,8 +61,10 @@ const WORKSPACE_SECTIONS: Record<string, string> = {
   notifications: 'notifications',
 };
 
+const ROLE_NAMES = { owner: 'Owner', manager: 'Manager', staff: 'Staff', viewer: 'Viewer' } as const;
+
 export function WorkspaceWebShell({ children }: { children: ReactNode }) {
-  const { business, industry } = useActiveBusiness();
+  const { business } = useActiveBusiness();
   const { hasPlatformRole } = usePlatformAccess();
   const unread = useUnreadCount();
   const active = WORKSPACE_SECTIONS[usePathname().split('/')[1] ?? ''] ?? '';
@@ -81,16 +83,16 @@ export function WorkspaceWebShell({ children }: { children: ReactNode }) {
     {
       title: 'Settings',
       items: [
-        link('notifications', 'Notifications', 'bell-outline', '/notifications', active, unread),
         link('business', 'My business', 'domain', '/business', active),
         link('account', 'My account', 'account-circle-outline', '/account', active),
+        link('notifications', 'Notifications', 'bell-outline', '/notifications', active, unread),
         ...(hasPlatformRole ? [link('platform', 'Verida platform', 'shield-account-outline', '/platform', active)] : []),
       ],
     },
   ];
 
   return (
-    <WebShell heading={business.name} caption={industry?.name} sections={sections}>
+    <WebShell heading={business.name} caption={`${ROLE_NAMES[business.myRole]} · Switch business`} onHeadingPress={() => router.navigate('/business')} sections={sections}>
       {children}
     </WebShell>
   );

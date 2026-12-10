@@ -16,8 +16,10 @@ export function formatKpiValue(kpi: Pick<Kpi, 'unit'>, value: number, currency: 
 }
 
 // FR-E15: every KPI shows whether it is actual, estimated or unavailable.
-export const KPI_STATUS: Record<KpiStatus, { label: string; tone: 'ok' | 'warn' | 'neutral' }> = {
-  actual: { label: 'Actual', tone: 'ok' },
-  estimated: { label: 'Estimated', tone: 'warn' },
-  unavailable: { label: 'Needs data', tone: 'neutral' },
+// The web design's chips: Actual on the pale mint, Estimated on sand, a missing figure on khaki. A
+// phone shows them in its ok, warn and neutral colours, as before.
+export const KPI_STATUS: Record<KpiStatus, { label: string; tone: 'mint' | 'sand' | 'khaki' }> = {
+  actual: { label: 'Actual', tone: 'mint' },
+  estimated: { label: 'Estimated', tone: 'sand' },
+  unavailable: { label: 'Needs data', tone: 'khaki' },
 };

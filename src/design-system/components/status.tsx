@@ -4,26 +4,45 @@ import { Icon, Text } from 'react-native-paper';
 import Animated from 'react-native-reanimated';
 
 import { display } from '../theme/fonts';
-import { accent, palette, supporting } from '../theme/palette';
+import { accent, bands, palette, supporting } from '../theme/palette';
 import { radius, spacing } from '../theme/theme';
 import { Illustration, type IllustrationName } from './art';
 import { Button } from './button';
 import { entrance, Skeleton } from './motion';
+import { useWideLayout } from './responsive';
 
-export type StatusTone = 'ok' | 'warn' | 'neutral' | 'danger';
+// sand, khaki and mint are web design chips that a phone already drew differently: on a phone they
+// take the warn, neutral and ok colours, so a screen that asks for them looks as it did there.
+export type StatusTone = 'ok' | 'warn' | 'neutral' | 'danger' | 'sand' | 'khaki' | 'mint';
 
 const TONES: Record<StatusTone, { background: string; color: string }> = {
   ok: { background: palette.softMint, color: supporting.success },
   warn: { background: supporting.amberWash, color: supporting.amberText },
   neutral: { background: supporting.neutralWash, color: supporting.neutralText },
   danger: { background: supporting.coralWash, color: supporting.error },
+  sand: { background: supporting.amberWash, color: supporting.amberText },
+  khaki: { background: supporting.neutralWash, color: supporting.neutralText },
+  mint: { background: palette.softMint, color: supporting.success },
+};
+
+// The web design's chips: teal for done, coral for attention, sand and khaki for the quieter states,
+// sienna for what is owed or late, and the pale mint for the rest.
+const WEB_TONES: Record<StatusTone, { background: string; color: string }> = {
+  ok: { background: palette.teal, color: supporting.white },
+  warn: { background: palette.mutedCoral, color: palette.deepTeal },
+  neutral: { background: palette.softMint, color: palette.deepTeal },
+  danger: { background: bands.sienna, color: supporting.white },
+  sand: { background: accent.peachDeep, color: palette.deepTeal },
+  khaki: { background: bands.khaki, color: palette.deepTeal },
+  mint: { background: palette.softMint, color: palette.deepTeal },
 };
 
 export function StatusPill({ label, tone = 'neutral' }: { label: string; tone?: StatusTone }) {
-  const colors = TONES[tone];
+  const wide = useWideLayout();
+  const colors = (wide ? WEB_TONES : TONES)[tone];
   return (
-    <View style={[styles.pill, { backgroundColor: colors.background }]}>
-      <Text style={[styles.pillText, { color: colors.color }]}>{label}</Text>
+    <View style={[styles.pill, wide && styles.pillWide, { backgroundColor: colors.background }]}>
+      <Text style={[styles.pillText, wide && styles.pillTextWide, { color: colors.color }]}>{label}</Text>
     </View>
   );
 }
@@ -95,6 +114,8 @@ export function EmptyState({ illustration, icon, title, description, action }: E
 const styles = StyleSheet.create({
   pill: { paddingHorizontal: spacing.sm + 3, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
   pillText: { fontSize: 11, lineHeight: 16, fontWeight: '600', letterSpacing: 0.2 },
+  pillWide: { paddingHorizontal: 10 },
+  pillTextWide: { fontSize: 12.5, lineHeight: 18, letterSpacing: 0 },
   notice: { flexDirection: 'row', gap: spacing.sm, borderRadius: radius.sm, padding: spacing.md, borderLeftWidth: 3 },
   noticeBody: { flex: 1, gap: spacing.xs },
   noticeTitle: { fontWeight: '700', fontSize: 13 },

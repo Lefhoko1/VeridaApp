@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SegmentedButtons, Text } from 'react-native-paper';
 
-import { Button, ChoiceCard, FormField, Notice, PasswordField, Screen, Stack, supporting, SceneHeader, Reveal, palette, useWideLayout } from '@/design-system';
+import { Button, ChoiceCard, FormField, Notice, PasswordField, Screen, SegmentedControl, Stack, supporting, SceneHeader, Reveal, palette, useWideLayout } from '@/design-system';
 
 import type { EntryArea, EntryChoice } from '../../domain/entryChoice';
 import { useForgotPasswordViewModel, useSignInViewModel, useSignUpViewModel, useVerifyEmailViewModel } from '../viewmodels/authViewModels';
@@ -38,18 +38,7 @@ const AREAS: { value: EntryArea; label: string }[] = [
 ];
 
 function AreaSwitch({ value, onChange }: { value: EntryArea; onChange: (area: EntryArea) => void }) {
-  return (
-    <View style={styles.switchTrack} role="radiogroup" aria-label="Sign in to">
-      {AREAS.map((area) => {
-        const on = area.value === value;
-        return (
-          <Pressable key={area.value} onPress={() => onChange(area.value)} role="radio" accessibilityState={{ checked: on }} style={[styles.switchOption, on && styles.switchOn]}>
-            <Text style={[styles.switchLabel, on && styles.switchLabelOn]}>{area.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  return <SegmentedControl label="Sign in to" options={AREAS} value={value} onChange={onChange} stretch />;
 }
 
 // The website's registration: every way of using Verida as a card, the Verida team included.
@@ -241,11 +230,6 @@ const styles = StyleSheet.create({
   footer: { alignItems: 'center', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: supporting.line },
   footerLabel: { fontSize: 12, fontWeight: '600' },
   titleWide: { fontSize: 28, lineHeight: 32, fontWeight: '600', letterSpacing: -0.5 },
-  switchTrack: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 11, backgroundColor: palette.softMint },
-  switchOption: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8 },
-  switchOn: { backgroundColor: supporting.white },
-  switchLabel: { fontSize: 14, color: supporting.mutedText },
-  switchLabelOn: { color: palette.deepTeal, fontWeight: '600' },
   forgot: { alignItems: 'flex-end', marginTop: -8 },
   switchLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   choices: { gap: 10 },

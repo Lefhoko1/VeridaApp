@@ -1,17 +1,31 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { errorMessage } from '@/core/errors/AppError';
+import { toCsv } from '@/core/export/csv';
+import { shareTextFile } from '@/core/export/shareFile';
 import { formatMoney, formatQuantity, todayIso } from '@/core/format/format';
 import { usePagination } from '@/core/lists/pagination';
 import { businessScope } from '@/core/query/queryClient';
 import { rangeStart, type DateRangeKey } from '@/core/time/dateRange';
 import { useActiveBusiness } from '@/modules/business';
+import { useFeedback } from '@/design-system';
 
 import { PAYMENT_STATUS_LABELS, RECORD_TYPE_LABELS, mergeFeed, paymentStatus, type FeedItem, type RecordType } from '../../domain/payments';
 import { useRecordsDependencies } from '../di';
 
 const ALL_TYPES: RecordType[] = ['sale', 'expense', 'activity'];
+
+type SortKey = 'date' | 'title' | 'type' | 'category' | 'status' | 'figure';
+
+function sortRows(rows: FeedRow[], key: SortKey, direction: 'asc' | 'desc'): FeedRow[] {
+  const text = (row: FeedRow) => (key === 'title' ? row.title : key === 'type' ? row.typeLabel : key === 'category' ? row.category : key === 'status' ? (row.voided ? 'Voided' : (row.status ?? '')) : row.occurredOn);
+  const sign = direction === 'asc' ? 1 : -1;
+  return rows.slice().sort((a, b) => {
+    if (key === 'figure') return sign * ((a.value ?? -Infinity) - (b.value ?? -Infinity));
+    return sign * text(a).localeCompare(text(b));
+  });
+}
 
 export type FeedRow = {
   key: string;
@@ -25,6 +39,8 @@ export type FeedRow = {
   figure: string;
   status: string | null;
   voided: boolean;
+  // The figure as a number, for sorting.
+  value: number | null;
   // A sale's or expense's money, once its payments have loaded.
   money: { total: string; paid: string; refunded: string; outstanding: string } | null;
 };
@@ -119,6 +135,7 @@ export function useAllRecordsViewModel() {
         : formatMoney(item.amount, item.currency),
     status: item.type === 'activity' ? item.status : item.paymentStatus ? PAYMENT_STATUS_LABELS[item.type][item.paymentStatus] : null,
     voided: item.voided,
+    value: item.type === 'activity' ? item.quantity : item.amount,
     money:
       item.type !== 'activity' && item.balance
         ? {
@@ -130,9 +147,31 @@ export function useAllRecordsViewModel() {
         : null,
   }));
 
+  // The website sorts by any column, newest first to begin with, as the list always has been.
+  const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' }>({ key: 'date', direction: 'desc' });
+  const sorted = sort.key === 'date' && sort.direction === 'desc' ? rows : sortRows(rows, sort.key, sort.direction);
+
   // The website shows the list a page at a time, and the chosen record beside it.
-  const pager = usePagination(rows, JSON.stringify([types, search, categoryChoices, dateRange]));
+  const pager = usePagination(sorted, JSON.stringify([types, search, categoryChoices, dateRange]));
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Rows ticked for export. Export takes the ticked rows, or every row shown when none are ticked.
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const pageKeys = pager.items.map((row) => row.key);
+  const feedback = useFeedback();
+  const exportCsv = useMutation({
+    mutationFn: () => {
+      const chosen = ticked.size > 0 ? sorted.filter((row) => ticked.has(row.key)) : sorted;
+      return shareTextFile(
+        'verida_records.csv',
+        toCsv(
+          ['Date', 'Type', 'Record', 'Category', 'Status', 'Amount or quantity'],
+          chosen.map((row) => [row.occurredOn, row.typeLabel, row.title, row.category, row.voided ? 'Voided' : (row.status ?? ''), row.figure]),
+        ),
+        'text/csv',
+      );
+    },
+    onError: (error) => feedback.error(errorMessage(error)),
+  });
 
   // Category choices from every type shown, so one filter covers sales, expenses and activities.
   const categoryNames = new Set<string>();
@@ -153,6 +192,33 @@ export function useAllRecordsViewModel() {
     rows,
     pageRows: pager.items,
     pager,
+    sort: { key: sort.key, direction: sort.direction },
+    sortBy(key: string) {
+      const next = key as SortKey;
+      setSort((current) => (current.key === next ? { key: next, direction: current.direction === 'asc' ? 'desc' : 'asc' } : { key: next, direction: next === 'date' || next === 'figure' ? 'desc' : 'asc' }));
+    },
+    isTicked: (key: string) => ticked.has(key),
+    toggleTick(key: string) {
+      setTicked((current) => {
+        const next = new Set(current);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+    },
+    // The heading's checkbox covers the page in view.
+    pageTicked: pageKeys.length > 0 && pageKeys.every((key) => ticked.has(key)),
+    togglePage() {
+      setTicked((current) => {
+        const next = new Set(current);
+        const all = pageKeys.every((key) => next.has(key));
+        pageKeys.forEach((key) => (all ? next.delete(key) : next.add(key)));
+        return next;
+      });
+    },
+    tickedCount: ticked.size,
+    exportCsv: () => exportCsv.mutate(),
+    exporting: exportCsv.isPending,
     selected: rows.find((row) => row.key === selectedKey) ?? null,
     select: (key: string | null) => setSelectedKey(key),
     counts: {

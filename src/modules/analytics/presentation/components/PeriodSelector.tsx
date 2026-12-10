@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import { HelperText, SegmentedButtons } from 'react-native-paper';
+import { HelperText } from 'react-native-paper';
 
-import { DateField, Row, SelectField, Stack, spacing, useWideLayout } from '@/design-system';
+import { DateField, Row, SegmentedControl, SelectField, Stack, spacing, useWideLayout } from '@/design-system';
 
 import { PERIOD_OPTIONS, type PeriodKey } from '../../domain/period';
 
@@ -23,12 +23,7 @@ export function PeriodSelector({ control }: PeriodSelectorProps) {
   return (
     <Stack gap={spacing.sm}>
       {wide ? (
-        <SegmentedButtons
-          density="small"
-          value={control.periodKey}
-          onValueChange={(value) => control.setPeriodKey(value as PeriodKey)}
-          buttons={PERIOD_OPTIONS.map((option) => ({ ...option, accessibilityLabel: `Reporting period: ${option.label}` }))}
-        />
+        <SegmentedControl label="Reporting period" options={PERIOD_OPTIONS as { value: PeriodKey; label: string }[]} value={control.periodKey} onChange={control.setPeriodKey} />
       ) : (
         <SelectField label="Reporting period" value={control.periodKey} options={PERIOD_OPTIONS} onChange={(value) => control.setPeriodKey(value as PeriodKey)} />
       )}

@@ -37,7 +37,7 @@ export default function TabsLayout() {
       screenOptions={
         wide
           ? // On a wide window on the web, the sidebar replaces the tab bar and the header's buttons.
-            { ...tabBarOptions, header: webHeader(business.name), tabBarStyle: { display: 'none' } }
+            { ...tabBarOptions, header: webHeader(), tabBarStyle: { display: 'none' } }
           : {
               ...brandHeader,
               ...tabBarOptions,
@@ -49,11 +49,11 @@ export default function TabsLayout() {
             }
       }
     >
-      <Tabs.Screen name="overview" options={{ title: 'Overview', tabBarIcon: tabIcon('view-dashboard-outline', 'view-dashboard') }} />
+      <Tabs.Screen name="overview" options={{ title: wide ? business.name : 'Overview', tabBarIcon: tabIcon('view-dashboard-outline', 'view-dashboard') }} />
       <Tabs.Screen name="records" options={{ title: 'Records', tabBarIcon: tabIcon('notebook-edit-outline', 'notebook-edit') }} />
-      <Tabs.Screen name="insights" options={{ title: 'Insights', tabBarIcon: tabIcon('chart-box-outline', 'chart-box') }} />
+      <Tabs.Screen name="insights" options={{ title: wide ? 'My insights' : 'Insights', tabBarIcon: tabIcon('chart-box-outline', 'chart-box') }} />
       <Tabs.Screen name="plan" options={{ title: 'Plan', tabBarIcon: tabIcon('calendar-check-outline', 'calendar-check') }} />
-      <Tabs.Screen name="learn" options={{ title: 'Learn', tabBarIcon: tabIcon('school-outline', 'school') }} />
+      <Tabs.Screen name="learn" options={{ title: wide ? 'Verida Learn' : 'Learn', tabBarIcon: tabIcon('school-outline', 'school') }} />
       <Tabs.Screen name="ask" options={{ title: 'Ask Verida', tabBarIcon: tabIcon('creation-outline', 'creation') }} />
     </Tabs>
   );
