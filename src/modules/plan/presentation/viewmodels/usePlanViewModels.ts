@@ -95,10 +95,10 @@ export type PlanPeriod = 'week' | 'month';
 
 export const PLAN_SECTIONS = [
   { value: 'overview', label: 'Overview' },
-  { value: 'goals', label: 'Goals' },
-  { value: 'tasks', label: 'Tasks' },
-  { value: 'schedule', label: 'Schedule' },
-  { value: 'progress', label: 'Progress' },
+  { value: 'goals', label: 'Strategy & Goals' },
+  { value: 'tasks', label: 'Tasks & Projects' },
+  { value: 'schedule', label: 'Calendar & Scheduling' },
+  { value: 'progress', label: 'Business Reviews' },
 ] as const;
 export type PlanSection = (typeof PLAN_SECTIONS)[number]['value'];
 
@@ -208,9 +208,12 @@ export function usePlanOverviewViewModel() {
 export type TaskFilter = 'open' | 'completed' | 'cancelled' | 'all';
 
 export function useTaskListViewModel() {
-  const { can, tasks, enabled } = usePlanQueries();
+  const { plan, business, scope, can, tasks, enabled } = usePlanQueries();
   const members = useMemberOptions();
+  const projects = useQuery({ queryKey: [...scope, 'projects'], queryFn: () => plan.listProjects(business.id), enabled });
   const [filter, setFilter] = useState<TaskFilter>('open');
+  // Tasks & Projects: every task, only those standing alone, or one project's.
+  const [project, setProject] = useState('');
   const [priority, setPriority] = useState('');
   const [assignee, setAssignee] = useState('');
   const [search, setSearch] = useState('');
@@ -225,6 +228,7 @@ export function useTaskListViewModel() {
     .filter((task) => (filter === 'all' ? true : filter === 'open' ? isOpen(task) : task.status === filter))
     .filter((task) => !priority || task.priority === priority)
     .filter((task) => !assignee || task.assignedTo === assignee)
+    .filter((task) => !project || (project === 'none' ? task.projectId === null : task.projectId === project))
     .filter((task) => !term || task.title.toLowerCase().includes(term) || (task.description ?? '').toLowerCase().includes(term))
     // Section 4.1: a date range, on the due date.
     .filter((task) => !isDay(dueFrom) || (task.dueOn !== null && task.dueOn >= dueFrom))
@@ -250,6 +254,13 @@ export function useTaskListViewModel() {
     sync,
     priorityOptions: [{ value: '', label: 'Any priority' }, ...PRIORITY_OPTIONS],
     assigneeOptions: [{ value: '', label: 'Anyone' }, ...members.options],
+    project,
+    setProject,
+    // Only offered once the business has a project, since most tasks belong to none.
+    projectOptions:
+      (projects.data ?? []).length > 0
+        ? [{ value: '', label: 'All tasks' }, { value: 'none', label: 'Not in a project' }, ...(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))]
+        : null,
     items: (filter === 'open' ? focusOrder(items, today) : items).map((task) => taskRow(task, today, members.nameOf)),
   };
 }
@@ -274,6 +285,7 @@ export function useGoalListViewModel() {
 
 const NEW_TASK = {
   title: '',
+  projectId: '',
   description: '',
   priority: 'normal',
   status: 'not_started',
@@ -298,6 +310,8 @@ export type EditScope = 'one' | 'series';
 type TaskFormArgs = {
   taskId?: string;
   goalId?: string;
+  // Adding a task from a project's page puts it in that project.
+  projectId?: string;
   onDone: (id: string) => void;
   onSeriesCreated?: (ruleId: string) => void;
   // Section 8: the task was kept on this device because there is no connection.
@@ -312,7 +326,7 @@ export const TASK_REMINDER_OPTIONS = [
   { value: 'before', label: 'The evening before (18:00)' },
 ];
 
-export function useTaskFormViewModel({ taskId, goalId, onDone, onSeriesCreated, onQueued, prefill }: TaskFormArgs) {
+export function useTaskFormViewModel({ taskId, goalId, projectId, onDone, onSeriesCreated, onQueued, prefill }: TaskFormArgs) {
   const { plan, business, can, scope, goals, settings } = usePlanQueries();
   const sync = usePlanSync();
   // Journey 5.1 step 5: a reminder can be asked for while creating the task.
@@ -325,8 +339,10 @@ export function useTaskFormViewModel({ taskId, goalId, onDone, onSeriesCreated, 
     title: prefill?.title?.slice(0, 160) ?? '',
     dueOn: prefill?.dueOn && /^\d{4}-\d{2}-\d{2}$/.test(prefill.dueOn) ? prefill.dueOn : '',
     goalIds: goalId ?? '',
+    projectId: projectId ?? '',
     startsOn: todayIso(),
   });
+  const projects = useQuery({ queryKey: [...scope, 'projects'], queryFn: () => plan.listProjects(business.id), enabled: can('plan.view') });
   const { reset } = form;
   const [editScope, setEditScope] = useState<EditScope>('one');
   const existing = useQuery({ queryKey: [...scope, 'tasks', taskId], queryFn: () => plan.getTask(taskId ?? ''), enabled: Boolean(taskId) });
@@ -347,6 +363,7 @@ export function useTaskFormViewModel({ taskId, goalId, onDone, onSeriesCreated, 
       blockerReason: task.blockerReason ?? '',
       assignedTo: task.assignedTo ?? '',
       goalIds: task.goalIds.join(','),
+      projectId: task.projectId ?? '',
     });
   }, [existing.data, reset]);
 
@@ -361,6 +378,8 @@ export function useTaskFormViewModel({ taskId, goalId, onDone, onSeriesCreated, 
     blockerReason: value.blockerReason,
     assignedTo: value.assignedTo,
     goalIds: value.goalIds,
+    // A repeating task stands alone.
+    projectId: value.repeat === 'none' || taskId ? value.projectId : null,
   });
 
   const save = useMutation({
@@ -451,6 +470,13 @@ export function useTaskFormViewModel({ taskId, goalId, onDone, onSeriesCreated, 
     reminderOptions: TASK_REMINDER_OPTIONS,
     canRemind: !taskId,
     goalOptions: openGoals.map((goal) => ({ value: goal.id, label: goal.title })),
+    // Optional: "No project" is the default, and a closed project is offered only to the task already in it.
+    projectOptions: [
+      { value: '', label: 'No project' },
+      ...(projects.data ?? [])
+        .filter((project) => (project.status !== 'completed' && project.status !== 'cancelled') || project.id === form.values.projectId)
+        .map((project) => ({ value: project.id, label: project.name })),
+    ],
     chosenGoals,
     setGoals: (ids: string[]) => form.setValue('goalIds', ids.join(',')),
     // Section 4.4: a new task can repeat. An existing one keeps how it was made.
@@ -511,6 +537,7 @@ export function useTaskDetailViewModel(taskId: string) {
   const { links: linkSource, files } = usePlanDependencies();
   const sync = usePlanSync();
   const origin = useQuery({ queryKey: [...scope, 'tasks', taskId, 'origin'], queryFn: () => plan.taskOrigin(taskId) });
+  const projects = useQuery({ queryKey: [...scope, 'projects'], queryFn: () => plan.listProjects(business.id) });
   const taskLinks = useQuery({ queryKey: [...scope, 'tasks', taskId, 'links'], queryFn: () => plan.listTaskLinks(taskId) });
   const kpiChoices = useQuery({ queryKey: [...scope, 'kpi-options'], queryFn: () => plan.kpiOptions(business.id), staleTime: Infinity });
   const [linkType, setLinkType] = useState<LinkType | ''>('');
@@ -573,6 +600,7 @@ export function useTaskDetailViewModel(taskId: string) {
           blockerReason: reason ?? current.blockerReason,
           assignedTo: current.assignedTo,
           goalIds: current.goalIds,
+          projectId: current.projectId,
         },
         current.version,
       );
@@ -597,6 +625,7 @@ export function useTaskDetailViewModel(taskId: string) {
           blockerReason: reason ?? current.blockerReason,
           assignedTo: current.assignedTo,
           goalIds: current.goalIds,
+          projectId: current.projectId,
         });
         setAskingReason(false);
         feedback.success('No connection. The change is saved on this device and will sync when you are back online.');
@@ -701,6 +730,7 @@ export function useTaskDetailViewModel(taskId: string) {
     overdue: current ? isOverdue(current, today) : false,
     assignee: members.nameOf(current?.assignedTo ?? null),
     linkedGoals: (goals.data ?? []).filter((goal) => current?.goalIds.includes(goal.id)).map((goal) => ({ id: goal.id, title: goal.title })),
+    project: (projects.data ?? []).filter((p) => p.id === current?.projectId).map((p) => ({ id: p.id, name: p.name }))[0] ?? null,
     series: rule.data ? { id: rule.data.id, summary: describeRule(rule.data), active: rule.data.status === 'active' } : null,
     canEdit,
     busy: change.isPending,

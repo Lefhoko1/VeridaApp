@@ -28,6 +28,7 @@ const toInput = (task: Task): TaskInput => ({
   blockerReason: task.blockerReason,
   assignedTo: task.assignedTo,
   goalIds: task.goalIds,
+  projectId: task.projectId,
 });
 
 export const isOffline = (error: unknown) => error instanceof AppError && error.code === 'network';

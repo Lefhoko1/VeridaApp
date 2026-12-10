@@ -3,6 +3,7 @@ import { goalFormSchema, ruleFields, taskFormSchema } from './validation';
 
 const task = (overrides: Partial<Task>): Task => ({
   id: overrides.title ?? 't',
+  projectId: null,
   title: 't',
   description: null,
   priority: 'normal',

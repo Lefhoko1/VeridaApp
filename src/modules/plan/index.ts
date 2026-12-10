@@ -18,3 +18,4 @@ export { PlanDependenciesProvider } from './presentation/di';
 export { GoalFormScreen, GoalProfileScreen, PlanScreen, TaskFormScreen, TaskProfileScreen } from './presentation/views/planScreens';
 export { EventFormScreen, EventProfileScreen, ReviewFormScreen, ReviewScreen, SeriesFormScreen, SeriesProfileScreen } from './presentation/views/scheduleScreens';
 export { PlanAssistScreen, PlanSettingsScreen, SuggestionScreen } from './presentation/views/assistScreens';
+export { ProjectFormScreen, ProjectProfileScreen } from './presentation/views/projectScreens';

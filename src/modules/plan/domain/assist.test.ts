@@ -34,7 +34,7 @@ describe('asking Verida about a suggestion (section 1 wireframe)', () => {
 });
 
 describe('offline changes (Plan section 8)', () => {
-  const base: TaskInput = { title: 'Fix fence', description: null, priority: 'normal', status: 'not_started', dueOn: '2026-11-20', completionNote: null, blockerReason: null, assignedTo: null, goalIds: [] };
+  const base: TaskInput = { title: 'Fix fence', description: null, priority: 'normal', status: 'not_started', dueOn: '2026-11-20', completionNote: null, blockerReason: null, assignedTo: null, goalIds: [], projectId: null };
 
   it('keeps a completion made offline without undoing someone else’s other edits', () => {
     const mine = { ...base, status: 'completed' as const };

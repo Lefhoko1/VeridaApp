@@ -4,7 +4,7 @@ import { AppError } from '@/core/errors/AppError';
 import type { SupabaseClient } from '@/core/supabase/client';
 import { assertSuccess, nullableNumeric, numeric, parseOptionalRow, parseRow, parseRows } from '@/core/supabase/response';
 
-import type { Goal, GoalInput, GoalProgress, KpiOption, Milestone, PlanOverview, ProgressEntry, ProgressObservation, Task, TaskInput } from '../domain/models';
+import type { Goal, GoalInput, GoalProgress, KpiOption, Milestone, PlanOverview, ProgressEntry, ProgressObservation, Project, ProjectInput, ProjectProgress, Task, TaskInput } from '../domain/models';
 import type { PlanRepository } from '../domain/repositories';
 import type { ActionEdits, FocusInsight, GoalMeasure, LinkTarget, PlanSettings, Suggestion, SuggestionKind, TaskLink } from '../domain/assist';
 import type { EventInput, EventRuleInput, PlanEvent, PlanReview, RecurringRule, Reminder, ReviewInput, RuleInput, RuleUpdate, ScheduleItem, TaskComment, TaskHistoryEntry } from '../domain/schedule';
@@ -12,7 +12,7 @@ import type { EventInput, EventRuleInput, PlanEvent, PlanReview, RecurringRule, 
 const LIST_LIMIT = 500;
 
 const TASK_COLUMNS =
-  'id, title, description, priority, status, due_on, completed_at, completed_on, completion_note, blocker_reason, assigned_to, version, created_at, rule_id, occurrence_on, attachment_paths';
+  'id, title, description, priority, status, due_on, completed_at, completed_on, completion_note, blocker_reason, assigned_to, version, created_at, rule_id, occurrence_on, attachment_paths, project_id';
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 const TASK_STATUSES = ['not_started', 'in_progress', 'blocked', 'completed', 'cancelled'] as const;
@@ -40,6 +40,7 @@ const taskSchema = z.object({
   rule_id: z.string().nullable(),
   occurrence_on: z.string().nullable(),
   attachment_paths: z.array(z.string()).nullable().catch([]),
+  project_id: z.string().nullable().catch(null),
 });
 
 const toTask = (row: z.output<typeof taskSchema>, goalIds: string[]): Task => ({
@@ -60,6 +61,7 @@ const toTask = (row: z.output<typeof taskSchema>, goalIds: string[]): Task => ({
   ruleId: row.rule_id,
   occurrenceOn: row.occurrence_on,
   attachmentPaths: row.attachment_paths ?? [],
+  projectId: row.project_id,
 });
 
 const toTaskRow = (input: TaskInput) => ({
@@ -71,6 +73,58 @@ const toTaskRow = (input: TaskInput) => ({
   completion_note: input.status === 'completed' ? input.completionNote : null,
   blocker_reason: input.status === 'blocked' ? input.blockerReason : null,
   assigned_to: input.assignedTo,
+  project_id: input.projectId,
+});
+
+const PROJECT_COLUMNS = 'id, name, description, goal_id, status, status_reason, start_on, target_on, created_at';
+
+const projectSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string().nullable(),
+    goal_id: z.string().nullable(),
+    status: z.enum(['planned', 'active', 'on_hold', 'completed', 'cancelled']),
+    status_reason: z.string().nullable(),
+    start_on: z.string().nullable(),
+    target_on: z.string().nullable(),
+    created_at: z.string(),
+  })
+  .transform(
+    (row): Project => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      goalId: row.goal_id,
+      status: row.status,
+      statusReason: row.status_reason,
+      startOn: row.start_on,
+      targetOn: row.target_on,
+      createdAt: row.created_at,
+    }),
+  );
+
+const projectProgressSchema = z
+  .object({ project_id: z.string(), total_tasks: numeric, done_tasks: numeric, open_tasks: numeric, overdue_tasks: numeric, blocked_tasks: numeric })
+  .transform(
+    (row): ProjectProgress => ({
+      projectId: row.project_id,
+      totalTasks: row.total_tasks,
+      doneTasks: row.done_tasks,
+      openTasks: row.open_tasks,
+      overdueTasks: row.overdue_tasks,
+      blockedTasks: row.blocked_tasks,
+    }),
+  );
+
+const toProjectRow = (input: ProjectInput) => ({
+  name: input.name,
+  description: input.description,
+  goal_id: input.goalId,
+  status: input.status,
+  status_reason: input.status === 'cancelled' || input.status === 'on_hold' ? input.statusReason : null,
+  start_on: input.startOn,
+  target_on: input.targetOn,
 });
 
 const linkSchema = z.object({ task_id: z.string(), goal_id: z.string() });
@@ -533,6 +587,27 @@ export class SupabasePlanRepository implements PlanRepository {
     }
     const current = (await this.linksFor({ taskId: id })).get(id) ?? [];
     await this.setGoals(businessId, id, input.goalIds, current);
+  }
+
+  // Tasks & Projects: open projects first, then the newest.
+  async listProjects(businessId: string): Promise<Project[]> {
+    return parseRows(projectSchema, await this.db.from('projects').select(PROJECT_COLUMNS).eq('business_id', businessId).order('created_at', { ascending: false }).limit(LIST_LIMIT));
+  }
+
+  async getProject(id: string): Promise<Project> {
+    return parseRow(projectSchema, await this.db.from('projects').select(PROJECT_COLUMNS).eq('id', id).single());
+  }
+
+  async projectProgress(businessId: string): Promise<ProjectProgress[]> {
+    return parseRows(projectProgressSchema, await this.db.rpc('project_progress', { p_business_id: businessId }));
+  }
+
+  async createProject(businessId: string, input: ProjectInput): Promise<string> {
+    return parseRow(idSchema, await this.db.from('projects').insert({ business_id: businessId, ...toProjectRow(input) }).select('id').single()).id;
+  }
+
+  async updateProject(id: string, input: ProjectInput): Promise<void> {
+    assertSuccess(await this.db.from('projects').update(toProjectRow(input)).eq('id', id));
   }
 
   async listGoals(businessId: string): Promise<Goal[]> {

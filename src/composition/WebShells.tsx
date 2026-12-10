@@ -162,6 +162,7 @@ const WORKSPACE_SECTIONS: Record<string, string> = {
   plan: 'plan',
   tasks: 'plan',
   goals: 'plan',
+  projects: 'plan',
   events: 'plan',
   series: 'plan',
   reviews: 'plan',

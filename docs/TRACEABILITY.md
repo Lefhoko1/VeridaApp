@@ -76,7 +76,7 @@ Emails are sent from `accounts@verida.vinabbie.com`, on the `verida.vinabbie.com
 
 ## Specifications added on 2026-11-18
 
-Three later specifications in `requirements/` extend the original: the Business Taxonomy & Configuration Catalogue, the Industry-specific Activity Catalogue and the Plan Module Developer Specification. They are being built in phases.
+Three later specifications in `requirements/`, and the owner's capability areas (phases 6 and 7), extend the original: the Business Taxonomy & Configuration Catalogue, the Industry-specific Activity Catalogue and the Plan Module Developer Specification. They are being built in phases.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
@@ -88,6 +88,8 @@ Three later specifications in `requirements/` extend the original: the Business 
 | 4b Plan module, AI planning (P2) and the rest of the specification | Plan with Verida: plan next week, break a goal into steps, turn figures into actions, or ask in your own words. Suggestions are stored with their sources, period, assumptions, limitations, model and time, and become tasks, milestones, events or goals only when a person accepts, edits or dismisses each action. Built-in rules when the AI is unavailable, and optionally every Monday. Offline task capture with sync and conflict choices. Tasks linked to sales, expenses, products, activities and measures. Goals related to several measures. Repeating events. A reminder while creating a task. Overview filters. Plan settings. Retention of suggestions | Done |
 | 5a Records change request v1.0 | All records as the default Records view with one Add record, combined search, type, category and date filters and a reset; customers and suppliers; payments kept apart from sales and expenses, with refunds, standalone transactions with a classification, payment methods, balances and payment status worked out from the payments; measures for cash received, cash paid, what customers owe and what is owed to suppliers; a currency on every transaction; activities a business defines for itself; client ids so a retry never makes a second record | Done |
 | 5b Sales line items and offline capture of records | Several items on one sale, discounts, and capturing sales, expenses and payments without a connection (Plan tasks already sync offline) | Not started |
+| 6 Capability areas: Plan | Each tab is organised into four areas, at the owner's request (December 2026). Plan: Strategy & Goals, Tasks & Projects, Calendar & Scheduling, Business Reviews, after the Overview. Projects (`plan.projects`) group the tasks for one piece of work, with dates, a status, an optional goal and progress counted in `plan.project_progress`. A project is optional: most tasks stand alone, the task form offers a project only once one exists, and repeating tasks stay on their own. A finished or cancelled project takes no new tasks. New permission: Manage projects (owners and managers) | Done |
+| 7 Capability areas: Records, Insights and Learn | Records: Financial Records & Transactions, Products & Inventory (stock kept automatically from sales and purchases, with adjustments, counts and low-stock warnings), Customers & Suppliers, People & Business Resources (staff and assets). Insights: Financial Performance, Sales & Customer, Operations & Resource, Business Performance & Health. Learn: Business Foundations, Business Management, Financial Literacy & Management, Marketing, Sales & Growth | Not started |
 
 Notes on phase 5a (Records Module Developer Change Request v1.0):
 

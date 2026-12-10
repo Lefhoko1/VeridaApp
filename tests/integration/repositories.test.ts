@@ -564,6 +564,27 @@ describe('notifications', () => {
 });
 
 describe('plan', () => {
+  it('groups some tasks in a project and leaves the rest on their own (Tasks & Projects)', async () => {
+    const { client } = await newUser('Project Planner');
+    const id = await newBusiness(client, { name: 'Project Farm' });
+    const plan = new SupabasePlanRepository(client);
+    const projectId = await plan.createProject(id, { name: 'Build a second house', description: null, goalId: null, status: 'active', statusReason: null, startOn: '2026-11-01', targetOn: '2026-12-31' });
+    expect(await plan.getProject(projectId)).toMatchObject({ name: 'Build a second house', status: 'active', targetOn: '2026-12-31' });
+
+    const base = { description: null, priority: 'normal' as const, dueOn: null, completionNote: null, blockerReason: null, assignedTo: null, goalIds: [] };
+    const inProject = await plan.createTask(id, { ...base, title: 'Pour the floor', status: 'completed', projectId });
+    await plan.createTask(id, { ...base, title: 'Buy roofing', status: 'not_started', projectId });
+    const alone = await plan.createTask(id, { ...base, title: 'Collect eggs', status: 'not_started', projectId: null });
+    expect((await plan.getTask(inProject)).projectId).toBe(projectId);
+    expect((await plan.getTask(alone)).projectId).toBeNull();
+
+    const [progress] = await plan.projectProgress(id);
+    expect(progress).toEqual({ projectId, totalTasks: 2, doneTasks: 1, openTasks: 1, overdueTasks: 0, blockedTasks: 0 });
+
+    await plan.updateProject(projectId, { name: 'Build a second house', description: null, goalId: null, status: 'completed', statusReason: null, startOn: '2026-11-01', targetOn: '2026-12-31' });
+    await expect(plan.createTask(id, { ...base, title: 'Late extra', status: 'not_started', projectId })).rejects.toThrow(/closed/);
+  });
+
   it('creates goals and tasks, links them and reports progress (Plan module P0)', async () => {
     const { client } = await newUser('Planner');
     const id = await newBusiness(client, { name: 'Planning Farm' });
@@ -590,7 +611,7 @@ describe('plan', () => {
     await plan.setMilestoneStatus(milestone!.id, 'completed');
     expect(await plan.goalProgress(steps)).toMatchObject({ milestonesDone: 1, milestonesTotal: 1, percent: null });
 
-    const task = { title: 'Call two buyers', description: null, priority: 'high' as const, dueOn: '2026-10-20', blockerReason: null, assignedTo: null };
+    const task = { title: 'Call two buyers', description: null, priority: 'high' as const, dueOn: '2026-10-20', blockerReason: null, assignedTo: null, projectId: null };
     const taskId = await plan.createTask(id, { ...task, status: 'not_started', completionNote: null, goalIds: [goalId, steps] });
     expect((await plan.getTask(taskId)).goalIds.sort()).toEqual([goalId, steps].sort());
 
@@ -656,7 +677,7 @@ describe('plan', () => {
     await plan.removeComment(comment!.id);
     expect(await plan.listComments(task.id)).toEqual([]);
 
-    const input = { title: task.title, description: null, priority: task.priority, status: 'completed' as const, dueOn: task.dueOn, completionNote: null, blockerReason: null, assignedTo: userId, goalIds: [] };
+    const input = { title: task.title, description: null, priority: task.priority, status: 'completed' as const, dueOn: task.dueOn, completionNote: null, blockerReason: null, assignedTo: userId, goalIds: [], projectId: null };
     await expect(plan.updateTask(id, task.id, input, task.version + 5)).rejects.toMatchObject({ code: 'conflict' });
     await plan.updateTask(id, task.id, input, task.version);
     expect(await plan.getTask(task.id)).toMatchObject({ status: 'completed', completedOn: today });
@@ -678,7 +699,7 @@ describe('plan', () => {
     const id = await newBusiness(client, { name: 'Complete Farm' });
     const plan = new SupabasePlanRepository(client);
     const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-    const task = { title: 'Pay the vet', description: null, priority: 'normal' as const, status: 'not_started' as const, dueOn: inDays(-3), completionNote: null, blockerReason: null, assignedTo: null, goalIds: [] };
+    const task = { title: 'Pay the vet', description: null, priority: 'normal' as const, status: 'not_started' as const, dueOn: inDays(-3), completionNote: null, blockerReason: null, assignedTo: null, goalIds: [], projectId: null };
 
     // Section 8: the same captured task sent twice is one task.
     const offline = { clientId: '5b0c4c4e-8f7a-4f42-9d55-7a2f3f1d9a10', recordedAt: new Date(Date.now() - 3_600_000).toISOString() };

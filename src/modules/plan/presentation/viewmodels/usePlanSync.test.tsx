@@ -30,6 +30,7 @@ jest.mock('@/modules/business', () => ({
 }));
 
 const INPUT: TaskInput = {
+  projectId: null,
   title: 'Fix fence',
   description: null,
   priority: 'normal',

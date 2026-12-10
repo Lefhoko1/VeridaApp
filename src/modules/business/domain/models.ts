@@ -15,7 +15,8 @@ export type Permission =
   | 'audit.view'
   | 'plan.view'
   | 'plan.tasks'
-  | 'plan.goals';
+  | 'plan.goals'
+  | 'plan.projects';
 
 // A main category from the business taxonomy, such as Agriculture & farming.
 export type BusinessCategory = { code: string; name: string; description: string; icon: string };

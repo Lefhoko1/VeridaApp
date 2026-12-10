@@ -19,6 +19,7 @@ jest.mock('@/modules/business', () => ({
 
 const OCCURRENCE: Task = {
   id: 'task-1',
+  projectId: null,
   title: 'Collect eggs',
   description: null,
   priority: 'normal',

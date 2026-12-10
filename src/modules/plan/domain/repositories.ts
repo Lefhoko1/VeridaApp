@@ -1,4 +1,4 @@
-import type { Goal, GoalInput, GoalProgress, KpiOption, Milestone, PlanOverview, ProgressEntry, ProgressObservation, Task, TaskInput } from './models';
+import type { Goal, GoalInput, GoalProgress, KpiOption, Milestone, PlanOverview, ProgressEntry, ProgressObservation, Project, ProjectInput, ProjectProgress, Task, TaskInput } from './models';
 import type { ActionEdits, FocusInsight, GoalMeasure, LinkTarget, PlanSettings, Suggestion, SuggestionKind, TaskLink } from './assist';
 import type { EventInput, EventRuleInput, PlanEvent, PlanReview, RecurringRule, Reminder, ReviewInput, RuleInput, RuleUpdate, ScheduleItem, TaskComment, TaskHistoryEntry } from './schedule';
 
@@ -10,6 +10,11 @@ export interface PlanRepository {
   createTask(businessId: string, input: TaskInput, offline?: { clientId: string; recordedAt: string }): Promise<string>;
   // With an expected version, a change made meanwhile on another device is refused, not overwritten.
   updateTask(businessId: string, id: string, input: TaskInput, expectedVersion?: number): Promise<void>;
+  listProjects(businessId: string): Promise<Project[]>;
+  getProject(id: string): Promise<Project>;
+  projectProgress(businessId: string): Promise<ProjectProgress[]>;
+  createProject(businessId: string, input: ProjectInput): Promise<string>;
+  updateProject(id: string, input: ProjectInput): Promise<void>;
   listGoals(businessId: string): Promise<Goal[]>;
   getGoal(id: string): Promise<Goal>;
   goalProgress(goalId: string): Promise<GoalProgress>;

@@ -35,6 +35,8 @@ export type Task = {
   occurrenceOn: string | null;
   // Photos and PDFs attached to the task.
   attachmentPaths: string[];
+  // The project it belongs to. Most tasks belong to none.
+  projectId: string | null;
 };
 
 export type TaskInput = {
@@ -47,7 +49,38 @@ export type TaskInput = {
   blockerReason: string | null;
   assignedTo: string | null;
   goalIds: string[];
+  // Optional: a task stands alone unless it is put in a project.
+  projectId: string | null;
 };
+
+// Tasks & Projects: a project groups the tasks that deliver one piece of work. Not every task
+// belongs to one.
+export type ProjectStatus = 'planned' | 'active' | 'on_hold' | 'completed' | 'cancelled';
+
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  planned: 'Planned',
+  active: 'In progress',
+  on_hold: 'On hold',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  description: string | null;
+  goalId: string | null;
+  status: ProjectStatus;
+  statusReason: string | null;
+  startOn: string | null;
+  targetOn: string | null;
+  createdAt: string;
+};
+
+export type ProjectInput = Omit<Project, 'id' | 'createdAt'>;
+
+// Counted by the database from the project's tasks. Cancelled tasks are left out.
+export type ProjectProgress = { projectId: string; totalTasks: number; doneTasks: number; openTasks: number; overdueTasks: number; blockedTasks: number };
 
 export type GoalType = 'measurable' | 'milestone';
 export type GoalDirection = 'increase' | 'decrease' | 'maintain' | 'threshold';

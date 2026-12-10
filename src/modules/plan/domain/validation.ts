@@ -66,6 +66,7 @@ export const taskFormSchema = z
     assignedTo: z.string().transform(emptyToNull),
     // Several goals, held as one comma-separated value while the form is open.
     goalIds: z.string().transform((value) => value.split(',').filter(Boolean)),
+    projectId: z.string().default('').transform(emptyToNull),
     ...repeatShape,
     startsOn: optionalDate,
   })
@@ -133,6 +134,25 @@ export const reviewFormSchema = z.object({
 });
 
 // Section 4.2: measurable goals need a direction and target; milestone goals use neither.
+export const projectFormSchema = z
+  .object({
+    name: requiredText('Project', 120),
+    description: optionalText(1000),
+    goalId: z.string().transform(emptyToNull),
+    status: z.enum(['planned', 'active', 'on_hold', 'completed', 'cancelled']),
+    statusReason: optionalText(300),
+    startOn: optionalDate,
+    targetOn: optionalDate,
+  })
+  .superRefine((project, context) => {
+    if (project.startOn && project.targetOn && project.targetOn < project.startOn) {
+      context.addIssue({ code: 'custom', path: ['targetOn'], message: 'The target date cannot be before the start.' });
+    }
+    if (project.status === 'cancelled' && !project.statusReason) {
+      context.addIssue({ code: 'custom', path: ['statusReason'], message: 'Say why the project is cancelled.' });
+    }
+  });
+
 export const goalFormSchema = z
   .object({
     title: requiredText('Goal', 120),

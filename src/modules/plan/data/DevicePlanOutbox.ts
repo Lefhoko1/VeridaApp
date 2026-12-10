@@ -14,6 +14,8 @@ const taskInputSchema = z.object({
   blockerReason: z.string().nullable(),
   assignedTo: z.string().nullable(),
   goalIds: z.array(z.string()),
+  // Changes saved before projects existed have none.
+  projectId: z.string().nullable().default(null),
 });
 
 const goalInputSchema = z.object({

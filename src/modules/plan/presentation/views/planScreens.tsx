@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Checkbox, Chip, Divider, IconButton, List, Searchbar, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 
@@ -51,6 +52,7 @@ import {
 } from '../viewmodels/usePlanViewModels';
 import { PendingSyncPanel, SuggestionsPanel } from './assistScreens';
 import { GOAL_TONES, GoalCards, TASK_TONES, TaskRows, formatDateTime } from './planParts';
+import { ProjectList } from './projectScreens';
 import { ProgressSection, ScheduleSection } from './scheduleScreens';
 
 export type PlanScreenProps = {
@@ -60,6 +62,9 @@ export type PlanScreenProps = {
   onNewEvent: (onDate?: string) => void;
   onOpenTask: (id: string) => void;
   onOpenGoal: (id: string) => void;
+  // Tasks & Projects.
+  onNewProject: () => void;
+  onOpenProject: (id: string) => void;
   onOpenEvent: (id: string) => void;
   onOpenSeries: (id: string) => void;
   onOpenReview: (weekStart: string) => void;
@@ -70,7 +75,7 @@ export type PlanScreenProps = {
   onAskVerida: (question: string) => void;
 };
 
-// Section 1.2: Overview, Goals, Tasks, Schedule and Progress. Chips scroll sideways, so five
+// The Overview, then the four Plan areas: Strategy & Goals, Tasks & Projects, Calendar & Scheduling and Business Reviews. Chips scroll sideways, so five
 // sections fit a phone.
 function SectionPicker({ value, sections, onChange }: { value: string; sections: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
   const wide = useWideLayout();
@@ -95,7 +100,7 @@ export function PlanScreen(props: PlanScreenProps) {
     case 'goals':
       return <GoalList header={header} {...props} />;
     case 'tasks':
-      return <TaskList header={header} {...props} />;
+      return <TasksAndProjects header={header} {...props} />;
     case 'schedule':
       return <ScheduleSection header={header} {...props} />;
     case 'progress':
@@ -202,7 +207,7 @@ function PlanOverview({ header, onNewTask, onNewGoal, onOpenTask, onOpenGoal, on
     // goals beside what is coming up.
     return (
       <Screen>
-        <PageIntro description="Goals, tasks and events for the business. Goals, Tasks, Schedule and Progress are on the Plan board." actions={actions} />
+        <PageIntro description="Goals, tasks and events for the business. Strategy & Goals, Tasks & Projects, Calendar & Scheduling and Business Reviews are on the Plan board." actions={actions} />
         <View style={styles.sectionBar}>
           {header}
           {mineToggle}
@@ -264,11 +269,37 @@ const TASK_FILTERS = [
   { value: 'all', label: 'All' },
 ];
 
-function TaskList({ header, onNewTask, onOpenTask }: PlanScreenProps & { header: React.ReactNode }) {
+// Tasks & Projects: everyday tasks first; projects, for work made of several tasks, beside them.
+function TasksAndProjects(props: PlanScreenProps & { header: React.ReactNode }) {
+  const [view, setView] = useState<'tasks' | 'projects'>('tasks');
+  const wide = useWideLayout();
+  const options = [
+    { value: 'tasks', label: 'Tasks' },
+    { value: 'projects', label: 'Projects' },
+  ];
+  const toggle = wide ? (
+    <SegmentedControl label="Show" options={options} value={view} onChange={(v) => setView(v as 'tasks' | 'projects')} />
+  ) : (
+    <SegmentedButtons value={view} onValueChange={(v) => setView(v as 'tasks' | 'projects')} buttons={options} />
+  );
+  if (view === 'projects') {
+    return (
+      <Screen>
+        {props.header}
+        {toggle}
+        <ProjectList onNewProject={props.onNewProject} onOpenProject={props.onOpenProject} />
+      </Screen>
+    );
+  }
+  return <TaskList {...props} toggle={toggle} />;
+}
+
+function TaskList({ header, toggle, onNewTask, onOpenTask }: PlanScreenProps & { header: React.ReactNode; toggle: React.ReactNode }) {
   const vm = useTaskListViewModel();
   return (
     <Screen>
       {header}
+      {toggle}
       {vm.canCreate ? (
         <Button mode="contained" icon="plus" onPress={onNewTask}>
           New task
@@ -280,6 +311,7 @@ function TaskList({ header, onNewTask, onOpenTask }: PlanScreenProps & { header:
         <SelectField label="Assigned to" value={vm.assignee} options={vm.assigneeOptions} onChange={vm.setAssignee} />
         <DateField label="Due from (optional)" value={vm.dueFrom} onChangeText={vm.setDueFrom} />
         <DateField label="Due until (optional)" value={vm.dueTo} onChangeText={vm.setDueTo} />
+        {vm.projectOptions ? <SelectField label="Project" value={vm.project} options={vm.projectOptions} onChange={vm.setProject} /> : null}
       </FieldGrid>
       <PendingSyncPanel sync={vm.sync} />
       <Searchbar placeholder="Search tasks" value={vm.search} onChangeText={vm.setSearch} style={styles.search} />
@@ -332,14 +364,15 @@ function GoalList({ header, onNewGoal, onOpenGoal }: PlanScreenProps & { header:
 type TaskFormProps = {
   taskId?: string;
   goalId?: string;
+  projectId?: string;
   prefill?: { title?: string; dueOn?: string };
   onDone: (id: string) => void;
   onSeriesCreated?: (ruleId: string) => void;
   onQueued?: () => void;
 };
 
-export function TaskFormScreen({ taskId, goalId, prefill, onDone, onSeriesCreated, onQueued }: TaskFormProps) {
-  const vm = useTaskFormViewModel({ taskId, goalId, prefill, onDone, onSeriesCreated, onQueued });
+export function TaskFormScreen({ taskId, goalId, projectId, prefill, onDone, onSeriesCreated, onQueued }: TaskFormProps) {
+  const vm = useTaskFormViewModel({ taskId, goalId, projectId, prefill, onDone, onSeriesCreated, onQueued });
   if (vm.loading) return <LoadingView />;
   if (vm.loadError) return <ErrorView message={vm.loadError} />;
   const { values, errors, setValue } = vm.form;
@@ -392,6 +425,10 @@ export function TaskFormScreen({ taskId, goalId, prefill, onDone, onSeriesCreate
             emptyText="No goal"
           />
         )}
+        {/* Optional: most tasks stand alone, so this shows only once the business has a project. */}
+        {vm.repeating || vm.projectOptions.length < 2 ? null : (
+          <SelectField label="Project (optional)" value={values.projectId} options={vm.projectOptions} onChange={(v) => setValue('projectId', v)} />
+        )}
         <FormField label="Details (optional)" value={values.description} onChangeText={(v) => setValue('description', v)} error={errors.description} multiline />
       </Panel>
       {vm.isOccurrence && vm.seriesActive ? (
@@ -414,9 +451,9 @@ export function TaskFormScreen({ taskId, goalId, prefill, onDone, onSeriesCreate
   );
 }
 
-type TaskProfileProps = { taskId: string; onEdit: () => void; onOpenGoal: (id: string) => void; onOpenSeries: (id: string) => void; onOpenSuggestion: (id: string) => void };
+type TaskProfileProps = { taskId: string; onEdit: () => void; onOpenGoal: (id: string) => void; onOpenProject: (id: string) => void; onOpenSeries: (id: string) => void; onOpenSuggestion: (id: string) => void };
 
-export function TaskProfileScreen({ taskId, onEdit, onOpenGoal, onOpenSeries, onOpenSuggestion }: TaskProfileProps) {
+export function TaskProfileScreen({ taskId, onEdit, onOpenGoal, onOpenProject, onOpenSeries, onOpenSuggestion }: TaskProfileProps) {
   const vm = useTaskDetailViewModel(taskId);
   if (vm.loading) return <LoadingView />;
   if (vm.error || !vm.task) return <ErrorView message={vm.error ?? 'This task could not be found.'} />;
@@ -458,6 +495,12 @@ export function TaskProfileScreen({ taskId, onEdit, onOpenGoal, onOpenSeries, on
             right={(p) => <List.Icon {...p} icon="chevron-right" />}
             onPress={() => onOpenSeries(vm.series?.id ?? '')}
           />
+        </Panel>
+      ) : null}
+      {vm.project ? (
+        <Panel style={styles.list}>
+          <SectionHeader title="Part of a project" />
+          <List.Item title={vm.project.name} left={(p) => <List.Icon {...p} icon="folder-outline" />} onPress={() => onOpenProject(vm.project?.id ?? '')} />
         </Panel>
       ) : null}
       {vm.linkedGoals.length > 0 ? (
