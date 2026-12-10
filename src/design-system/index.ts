@@ -19,7 +19,7 @@ export { Kicker, Panel, Row, Screen, SectionHeader, Stack } from './components/l
 export { Breathe, CountUp, GrowBar, PressableScale, Reveal, Skeleton, TextReveal, TypingDots, entrance, motion } from './components/motion';
 export { TabIcon, brandHeader, tabBarOptions, tabBarSurface } from './components/navigation';
 export { WIDE_MIN_WIDTH, pageMaxWidth, useInShell, useWideLayout } from './components/responsive';
-export { CardGrid, Columns, DataTable, FeatureBanner, FieldGrid, PageIntro, Pagination, PillTabs, SegmentedControl, SidePanel, type TableColumn, type TableSelection, type TableSort } from './components/webLayout';
+export { CardGrid, CenteredPage, Columns, DataTable, FeatureBanner, FieldGrid, PageIntro, Pagination, PillTabs, PillToggles, SegmentedControl, SidePanel, StepBars, TileChoices, type TableColumn, type TableSelection, type TableSort } from './components/webLayout';
 export { AsideGroup, MoneyTiles, PageHeading, PageTitleProvider, useClaimHeading, usePageCard, usePageTitle, type PageTitle } from './components/pageCard';
 export { PageHeader, TopBarUser, WebShell, type ShellNavItem, type ShellNavSection } from './components/webShell';
 export { PermissionChecklist, type PermissionRow } from './components/permissions';

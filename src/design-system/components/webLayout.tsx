@@ -1,10 +1,10 @@
 import { Children, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Checkbox, Icon, IconButton, Menu, Text } from 'react-native-paper';
 
 import { PAGE_SIZES, pageButtons, type Pager } from '@/core/lists/pagination';
 
-import { palette, supporting } from '../theme/palette';
+import { bands, palette, supporting } from '../theme/palette';
 import { radius, shadows, spacing } from '../theme/theme';
 import { useWideLayout } from './responsive';
 import { usePageCard } from './pageCard';
@@ -470,4 +470,121 @@ const styles = StyleSheet.create({
   actionsCell: { width: 64, alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
   thButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, minHeight: 44 },
   thButtonRight: { justifyContent: 'flex-end' },
+});
+
+// The website's pages before the workspace exists, such as setting up a business, as in the web
+// design: a white bar with the brand and whoever is signed in, then one card in the middle.
+export function CenteredPage({ trailing, children }: { trailing?: ReactNode; children: ReactNode }) {
+  return (
+    <View style={centered.page}>
+      <View style={centered.bar}>
+        <View style={centered.brand} accessibilityRole="header" aria-label="Verida">
+          <View style={centered.mark}>
+            <Text style={centered.markText}>V</Text>
+          </View>
+          <Text style={centered.brandName}>Verida</Text>
+        </View>
+        {trailing}
+      </View>
+      <ScrollView contentContainerStyle={centered.scroll} keyboardShouldPersistTaps="handled">
+        <View style={centered.card}>
+          <View style={centered.inner}>{children}</View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+// A form's steps as the design draws them: a bar for each, filled up to the current one, and its name.
+export function StepBars({ labels, current }: { labels: string[]; current: number }) {
+  return (
+    <View style={centered.steps} accessibilityLabel={`Step ${current + 1} of ${labels.length}: ${labels[current] ?? ''}`}>
+      {labels.map((label, index) => (
+        <View key={label} style={centered.step}>
+          <View style={[centered.stepBar, index <= current && centered.stepBarOn]} />
+          <Text style={[centered.stepLabel, index === current && centered.stepLabelOn]}>{`${index + 1}. ${label}`}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// One choice from a few, as the design's pale tiles, the chosen one filled.
+export function TileChoices<V extends string>({ options, value, onChange }: { options: { value: V; label: string }[]; value: V | null; onChange: (value: V) => void }) {
+  return (
+    <View style={centered.tiles} role="radiogroup">
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <Pressable key={option.value} onPress={() => onChange(option.value)} role="radio" aria-checked={on} style={[centered.tile, on && centered.tileOn]}>
+            <Text style={[centered.tileText, on && centered.tileTextOn]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// Several choices as the design's rounded pills, each turning teal when chosen. A "none" pill, when
+// given, clears the rest.
+export function PillToggles({ label, hint, options, values, onChange, noneLabel, error }: {
+  label: string;
+  hint?: string;
+  options: { value: string; label: string }[];
+  values: string[];
+  onChange: (values: string[]) => void;
+  noneLabel?: string;
+  error?: string;
+}) {
+  const toggle = (value: string) => onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
+  return (
+    <View style={centered.field} role="group" aria-label={label}>
+      <Text style={centered.label}>{label}</Text>
+      <View style={centered.pills}>
+        {noneLabel ? <Pill label={noneLabel} on={values.length === 0} onPress={() => onChange([])} /> : null}
+        {options.map((option) => (
+          <Pill key={option.value} label={option.label} on={values.includes(option.value)} onPress={() => toggle(option.value)} />
+        ))}
+      </View>
+      {error ? <Text style={centered.error}>{error}</Text> : hint ? <Text style={centered.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} role="checkbox" aria-checked={on} style={[centered.pill, on && centered.tileOn]}>
+      <Text style={[centered.pillText, on && centered.tileTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const centered = StyleSheet.create({
+  page: { flex: 1, backgroundColor: supporting.pageWash },
+  bar: { height: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 40, backgroundColor: supporting.white, boxShadow: `0px 1px 0px ${supporting.line}` },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  mark: { width: 28, height: 28, borderRadius: 8, backgroundColor: bands.lagoon, alignItems: 'center', justifyContent: 'center' },
+  markText: { fontSize: 14, fontWeight: '700', color: palette.deepTeal },
+  brandName: { fontSize: 18, fontWeight: '700', letterSpacing: -0.45, color: palette.deepTeal },
+  scroll: { flexGrow: 1, alignItems: 'center', paddingTop: 56, paddingHorizontal: 40, paddingBottom: 72 },
+  card: { width: '100%', maxWidth: 760, backgroundColor: supporting.white, borderRadius: 20, paddingVertical: 48, paddingHorizontal: 56 },
+  inner: { maxWidth: 560, gap: 16 },
+  steps: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  step: { flex: 1, gap: 8 },
+  stepBar: { height: 5, borderRadius: 3, backgroundColor: bands.aqua },
+  stepBarOn: { backgroundColor: palette.teal },
+  stepLabel: { fontSize: 13.5, fontWeight: '500', color: supporting.mutedText },
+  stepLabelOn: { fontWeight: '600', color: palette.deepTeal },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexGrow: 1, flexBasis: 150, borderRadius: 12, padding: 14, backgroundColor: palette.softMint },
+  tileOn: { backgroundColor: palette.teal },
+  tileText: { fontSize: 14.5, fontWeight: '600', color: palette.deepTeal },
+  tileTextOn: { color: supporting.white },
+  field: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600', color: supporting.mutedText },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: palette.softMint },
+  pillText: { fontSize: 14.5, fontWeight: '500', color: palette.deepTeal },
+  hint: { fontSize: 13.5, color: supporting.mutedText },
+  error: { fontSize: 13.5, color: supporting.error },
 });
