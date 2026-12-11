@@ -342,16 +342,17 @@ function PageButton({ label, accessibilityLabel, onPress, current = false, disab
   );
 }
 
-type SegmentedControlProps<V extends string> = { options: readonly { value: V; label: string }[]; value: V; onChange: (value: V) => void; label: string; stretch?: boolean };
+type SegmentedControlProps<V extends string> = { options: readonly { value: V; label: string }[]; value: V; onChange: (value: V) => void; label: string; stretch?: boolean; onBand?: boolean };
 
-// The web design's segmented control: options on a pale mint track, the chosen one on white.
-export function SegmentedControl<V extends string>({ options, value, onChange, label, stretch = false }: SegmentedControlProps<V>) {
+// The web design's segmented control: options on a pale mint track, the chosen one on white. On a
+// coloured band it turns over: a white track with a hairline, the chosen option on pale mint.
+export function SegmentedControl<V extends string>({ options, value, onChange, label, stretch = false, onBand = false }: SegmentedControlProps<V>) {
   return (
-    <View style={[styles.segTrack, stretch && styles.segStretch]} role="radiogroup" aria-label={label}>
+    <View style={[styles.segTrack, onBand && styles.segTrackBand, stretch && styles.segStretch]} role="radiogroup" aria-label={label}>
       {options.map((option) => {
         const on = option.value === value;
         return (
-          <Pressable key={option.value} onPress={() => onChange(option.value)} role="radio" accessibilityState={{ checked: on }} style={[styles.segOption, stretch && styles.segOptionStretch, on && styles.segOn]}>
+          <Pressable key={option.value} onPress={() => onChange(option.value)} role="radio" accessibilityState={{ checked: on }} style={[styles.segOption, stretch && styles.segOptionStretch, on && (onBand ? styles.segOnBand : styles.segOn)]}>
             <Text style={[styles.segLabel, on && styles.segLabelOn]} numberOfLines={1}>
               {option.label}
             </Text>
@@ -411,6 +412,8 @@ const styles = StyleSheet.create({
   segOption: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, alignItems: 'center' },
   segOptionStretch: { flex: 1 },
   segOn: { backgroundColor: supporting.white },
+  segTrackBand: { backgroundColor: supporting.white, borderWidth: 1, borderColor: bands.cardLine, borderRadius: 10 },
+  segOnBand: { backgroundColor: bands.mint, borderRadius: 7 },
   segLabel: { fontSize: 14, color: supporting.mutedText },
   segLabelOn: { color: palette.deepTeal, fontWeight: '600' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

@@ -16,9 +16,10 @@ import { platformEntries } from './platformEntries';
 type HeaderProps = { options: { title?: string }; route: { name: string }; back?: unknown };
 
 // The page title on the website, used as a navigator's header in place of the coloured app header.
-export function webHeader(kicker?: string) {
+// `showTitle` false leaves only the top bar, for a page whose first band carries its own heading.
+export function webHeader(kicker?: string, showTitle = true) {
   return function WebHeader({ options, route, back }: HeaderProps) {
-    return <PageHeader title={options.title ?? route.name} kicker={kicker} onBack={back ? goBack : undefined} trailing={<SignedIn />} />;
+    return <PageHeader title={options.title ?? route.name} kicker={kicker} onBack={back ? goBack : undefined} trailing={<SignedIn />} showTitle={showTitle} />;
   };
 }
 

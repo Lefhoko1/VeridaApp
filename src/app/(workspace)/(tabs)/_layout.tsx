@@ -49,7 +49,8 @@ export default function TabsLayout() {
             }
       }
     >
-      <Tabs.Screen name="overview" options={{ title: wide ? business.name : 'Overview', tabBarIcon: tabIcon('view-dashboard-outline', 'view-dashboard') }} />
+      {/* On the website the Overview's first band names the business, so the bar only says where you are. */}
+      <Tabs.Screen name="overview" options={{ title: 'Overview', tabBarIcon: tabIcon('view-dashboard-outline', 'view-dashboard'), ...(wide ? { header: webHeader(undefined, false) } : null) }} />
       <Tabs.Screen name="records" options={{ title: 'Records', tabBarIcon: tabIcon('notebook-edit-outline', 'notebook-edit') }} />
       <Tabs.Screen name="insights" options={{ title: wide ? 'My insights' : 'Insights', tabBarIcon: tabIcon('chart-box-outline', 'chart-box') }} />
       <Tabs.Screen name="plan" options={{ title: 'Plan', tabBarIcon: tabIcon('calendar-check-outline', 'calendar-check') }} />

@@ -45,6 +45,8 @@ const recentSchema = z
     amount: nullableNumeric,
     quantity: nullableNumeric,
     unit: z.string().nullable(),
+    // Optional so the list still loads against a database without the column.
+    payment_status: z.enum(['paid', 'partly_paid', 'unpaid']).nullable().optional(),
   })
   .transform(
     (row): RecentActivity => ({
@@ -55,6 +57,7 @@ const recentSchema = z
       amount: row.amount,
       quantity: row.quantity,
       unit: row.unit,
+      paymentStatus: row.payment_status ?? null,
     }),
   );
 

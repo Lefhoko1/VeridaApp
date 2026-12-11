@@ -195,6 +195,29 @@ describe('financial KPIs', () => {
     assert.deepEqual(rows.map((r) => r.kind), ['expense', 'activity', 'sale']);
   });
 
+  test('recent activity says whether each sale and expense is paid; activities have no status', async () => {
+    const biz = await registerBusiness(db, owner.id);
+    const eggs = await activityTypeId(db, 'poultry', 'eggs_collected');
+    await asUser(db, owner.id, async (tx) => {
+      const paid = (await sale(tx, biz.id, '2026-10-04', 2, 50)).rows[0].id;
+      const partly = (await expense(tx, biz.id, '2026-10-03', 80)).rows[0].id;
+      await sale(tx, biz.id, '2026-10-02', 1, 30);
+      await recordActivity(tx, biz.id, eggs, '2026-10-01', 48, { unit: 'eggs' });
+      await tx.query(`insert into records.payments (business_id, occurred_on, sale_id, amount, method) values ($1, '2026-10-04', $2, 100, 'Cash')`, [biz.id, paid]);
+      await tx.query(`insert into records.payments (business_id, occurred_on, expense_id, amount, method) values ($1, '2026-10-03', $2, 30, 'Cash')`, [biz.id, partly]);
+    });
+    const { rows } = await asUser(db, owner.id, (tx) => tx.query('select kind, payment_status from analytics.recent_activity($1, 5)', [biz.id]));
+    assert.deepEqual(
+      rows.map((r) => [r.kind, r.payment_status]),
+      [
+        ['sale', 'paid'],
+        ['expense', 'partly_paid'],
+        ['sale', 'unpaid'],
+        ['activity', null],
+      ],
+    );
+  });
+
   test('data completeness shows what has and has not been started (FR-E09)', async () => {
     const biz = await registerBusiness(db, owner.id);
     await asUser(db, owner.id, (tx) => sale(tx, biz.id, '2026-10-05', 1, 1));

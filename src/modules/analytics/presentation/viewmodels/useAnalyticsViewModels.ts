@@ -4,11 +4,11 @@ import { useMemo, useState } from 'react';
 import { errorMessage } from '@/core/errors/AppError';
 import { formatDate, formatMonth, formatMoney, formatQuantity, todayIso } from '@/core/format/format';
 import { businessScope } from '@/core/query/queryClient';
-import { useActiveBusiness } from '@/modules/business';
+import { useActiveBusiness, useBusinessLogoUrl } from '@/modules/business';
 
 import { HEALTH_LABELS, healthChecks, type HealthTone } from '../../domain/health';
 import { generateInsights } from '../../domain/insights';
-import type { BreakdownDimension, BreakdownRow, Kpi } from '../../domain/models';
+import type { BreakdownDimension, BreakdownRow, Insight, InsightKind, Kpi } from '../../domain/models';
 import { buildCustomPeriod, buildPeriod, previousPeriod, type PeriodKey, type ReportingPeriod } from '../../domain/period';
 import { useAnalyticsDependencies } from '../di';
 import { formatKpiValue, KPI_STATUS } from './kpiFormat';
@@ -65,6 +65,14 @@ export function useDashboardViewModel() {
     queryFn: () => analytics.computeKpis(business.id, range),
     enabled: allowed,
   });
+  // The period before, shared with Insights, so the Overview can say what changed.
+  const before = previousPeriod(period);
+  const previous = useQuery({
+    queryKey: [...scope, 'kpis', { from: before.from, to: before.to }],
+    queryFn: () => analytics.computeKpis(business.id, { from: before.from, to: before.to }),
+    enabled: allowed,
+  });
+  const logoUrl = useBusinessLogoUrl();
   const recent = useQuery({
     queryKey: [...scope, 'recent'],
     queryFn: () => analytics.recentActivity(business.id, 5),
@@ -86,9 +94,27 @@ export function useDashboardViewModel() {
   const revenue = presented.find((kpi) => kpi.code === 'revenue')?.value ?? 0;
   const expenses = presented.find((kpi) => kpi.code === 'expenses')?.value ?? 0;
   const barMax = Math.max(revenue, expenses, 1);
+  const insights = useMemo(
+    () =>
+      kpis.data && previous.data
+        ? pickReadings(
+            generateInsights({
+              current: kpis.data,
+              previous: previous.data,
+              period,
+              formatValue: (kpi, value) => formatKpiValue(kpi, value, business.currency),
+            }),
+          )
+        : [],
+    [kpis.data, previous.data, period, business.currency],
+  );
+  const balance = presented.find((kpi) => kpi.code === 'recorded_balance') ?? null;
+  const recordsCaptured = presented.find((kpi) => kpi.code === 'records_captured')?.value ?? null;
+  const started = (completeness.data ?? []).filter((item) => item.isStarted).length;
 
   return {
     businessName: business.name,
+    logoUrl,
     isInactive: business.status !== 'active',
     chartTitle: industry?.chartTitle ?? 'Business activity',
     // Before permissions arrive `allowed` is false, so that alone must not show the denied state.
@@ -100,6 +126,13 @@ export function useDashboardViewModel() {
     period,
     highlights: presented.filter((kpi) => kpi.isHighlight),
     otherKpis: presented.filter((kpi) => !kpi.isHighlight),
+    // The Overview's sections: the balance has its own card and the record count its own band, so
+    // the list of further measures leaves them out.
+    balance,
+    measures: presented.filter((kpi) => !kpi.isHighlight && !BANDED_CODES.has(kpi.code)),
+    insights,
+    recordsThisPeriod: recordsCaptured,
+    completenessSummary: { started, total: completeness.data?.length ?? 0 },
     bars: {
       hasData: revenue > 0 || expenses > 0,
       revenue: { ratio: revenue / barMax, display: formatMoney(revenue, business.currency) },
@@ -114,6 +147,17 @@ export function useDashboardViewModel() {
     selectKpi: setSelectedCode,
     canCreateRecords: can('records.create'),
   };
+}
+
+const BANDED_CODES = new Set(['recorded_balance', 'records_captured']);
+
+// The Overview shows three readings: preferably one of each kind, in the design's order of a fact,
+// a reading of it and a word on the data, then advice; the rest of the list fills any gap.
+const READING_ORDER: InsightKind[] = ['fact', 'interpretation', 'data_quality', 'recommendation'];
+export function pickReadings(insights: Insight[], count = 3): Insight[] {
+  const first = READING_ORDER.flatMap((kind) => insights.filter((insight) => insight.kind === kind).slice(0, 1));
+  const rest = insights.filter((insight) => !first.includes(insight));
+  return [...first, ...rest].slice(0, count);
 }
 
 // Insights in four areas, sharing one reporting period.

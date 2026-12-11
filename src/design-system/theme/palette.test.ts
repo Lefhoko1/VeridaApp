@@ -73,6 +73,11 @@ describe('colour palette', () => {
     ['landing eyebrow on aqua', supporting.eyebrowText, bands.aqua],
     ['landing brand mark', palette.deepTeal, bands.lagoon],
     ['landing button text on white', palette.teal, supporting.white],
+    // The workspace pages' bands.
+    ['band text on coral mist', palette.deepTeal, bands.coralMist],
+    ['band eyebrow on coral mist', bands.coralEyebrow, bands.coralMist],
+    ['band text on coral blush', palette.deepTeal, bands.coralBlush],
+    ['tag on coral rose', palette.deepTeal, bands.coralRose],
   ])('%s meets WCAG AA', (_name, foreground, background) => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
   });

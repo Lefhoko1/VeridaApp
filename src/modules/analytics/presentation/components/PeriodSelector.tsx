@@ -15,15 +15,26 @@ type PeriodSelectorProps = {
     setCustomTo: (value: string) => void;
     customError: string | null;
   };
+  // On a section band, as in the Overview design: shorter labels on a white track.
+  onBand?: boolean;
 };
 
+// The band's labels drop "Last", as the design writes them.
+const BAND_OPTIONS = PERIOD_OPTIONS.map((option) => ({ ...option, label: option.label.replace(/^Last /, '') })) as { value: PeriodKey; label: string }[];
+
 // A dropdown on a phone. On a wide window every period is in view at once, as a segmented control.
-export function PeriodSelector({ control }: PeriodSelectorProps) {
+export function PeriodSelector({ control, onBand = false }: PeriodSelectorProps) {
   const wide = useWideLayout();
   return (
     <Stack gap={spacing.sm}>
       {wide ? (
-        <SegmentedControl label="Reporting period" options={PERIOD_OPTIONS as { value: PeriodKey; label: string }[]} value={control.periodKey} onChange={control.setPeriodKey} />
+        <SegmentedControl
+          label="Reporting period"
+          options={onBand ? BAND_OPTIONS : (PERIOD_OPTIONS as { value: PeriodKey; label: string }[])}
+          value={control.periodKey}
+          onChange={control.setPeriodKey}
+          onBand={onBand}
+        />
       ) : (
         <SelectField label="Reporting period" value={control.periodKey} options={PERIOD_OPTIONS} onChange={(value) => control.setPeriodKey(value as PeriodKey)} />
       )}

@@ -24,7 +24,11 @@ export type RecentActivity = {
   amount: number | null;
   quantity: number | null;
   unit: string | null;
+  // Worked out from the balances by the database; activities have none.
+  paymentStatus: RecentPaymentStatus | null;
 };
+
+export type RecentPaymentStatus = 'paid' | 'partly_paid' | 'unpaid';
 
 export type CompletenessItem = { item: string; label: string; isStarted: boolean };
 

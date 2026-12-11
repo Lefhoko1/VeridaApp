@@ -22,6 +22,27 @@ export { WIDE_MIN_WIDTH, pageMaxWidth, useInShell, useWideLayout } from './compo
 export { CardGrid, CenteredPage, Columns, DataTable, FeatureBanner, FieldGrid, PageIntro, Pagination, PillTabs, PillToggles, SegmentedControl, SidePanel, StepBars, TileChoices, type TableColumn, type TableSelection, type TableSort } from './components/webLayout';
 export { AsideGroup, MoneyTiles, PageHeading, PageTitleProvider, useClaimHeading, usePageCard, usePageTitle, type PageTitle } from './components/pageCard';
 export { PageHeader, TopBarUser, WebShell, type ShellNavItem, type ShellNavSection } from './components/webShell';
+export {
+  Band,
+  BandBar,
+  BandButton,
+  BandCard,
+  BandCards,
+  BandFigure,
+  BandHead,
+  BandHeading,
+  BandPage,
+  BandSplit,
+  BandTable,
+  BandTag,
+  CardText,
+  CardTitle,
+  Eyebrow,
+  KeyValueRow,
+  type BandButtonVariant,
+  type BandTagTone,
+  type BandTone,
+} from './components/sections';
 export { PermissionChecklist, type PermissionRow } from './components/permissions';
 export { EmptyState, ErrorView, LoadingView, Notice, StatusPill, type StatusTone } from './components/status';
 export { FeedbackProvider, useFeedback } from './feedback/FeedbackProvider';

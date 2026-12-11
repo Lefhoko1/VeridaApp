@@ -68,4 +68,12 @@ export const bands = {
   tealEdge: '#33A0A0',
   khaki: '#C3B091',
   sienna: '#A0522D',
+  // The workspace pages' bands, as in the Overview design: coral marks what needs doing. The
+  // strongest coral is a fill only, since the ink on it falls short of AA for small text.
+  coralMist: '#FFE6E6',
+  coralBlush: '#FFCCCC',
+  coralRose: '#FF9999',
+  coralFill: '#FF6666',
+  // The eyebrow on the coral band.
+  coralEyebrow: '#00564F',
 } as const;
